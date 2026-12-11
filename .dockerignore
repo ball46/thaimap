@@ -1,0 +1,10 @@
+.git
+node_modules
+data
+web/data
+site
+site-smoke
+.superpowers
+tests
+docs
+deploy

@@ -1,0 +1,10 @@
+[Unit]
+Description=thaimap: weekly data refresh
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
