@@ -1,2 +1,1 @@
-// Each builder module registers itself on import.
-export {};
+import "./world";
