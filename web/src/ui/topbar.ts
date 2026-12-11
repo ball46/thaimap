@@ -2,6 +2,7 @@ import { YIELDS, type YieldKey } from "../../../shared/sectors";
 import { be, type AppCtx } from "../app";
 import { escapeHtml, formatMillionBaht } from "../format";
 import { searchProvinces } from "../search";
+import { SCIENCE_SUBTITLE } from "./capitalCard";
 
 const YIELD_HELP: Record<YieldKey, string> = {
   gold: "ผลิตภัณฑ์มวลรวม (GDP) ทั้งประเทศ",
@@ -22,9 +23,17 @@ const ICONS: Record<YieldKey, string> = {
 
 export interface TopbarOptions { onAlmanac: () => void }
 
+/** National yields for GPP year index `i` (−1: none), under a caption saying they are value added. */
+export function yieldsHtml(nat: Record<YieldKey, readonly (number | null)[]>, i: number): string {
+  return `<span class="yields-caption" aria-hidden="true">มูลค่าเพิ่มทั้งประเทศ</span>` + YIELDS.map((y) =>
+    `<div class="yield" role="listitem" title="${escapeHtml(YIELD_HELP[y.key])}">${ICONS[y.key]}<span class="yield-text"><span class="yield-label">${y.th}</span>${y.key === "science" ? `<span class="visually-hidden"> (${SCIENCE_SUBTITLE})</span>` : ""} <span class="yield-value num">${formatMillionBaht(nat[y.key][i])}</span></span></div>`,
+  ).join("");
+}
+
 /** Build the top bar once; the returned function refreshes it from the app state. */
 export function createTopbar(el: HTMLElement, ctx: AppCtx, opts: TopbarOptions): (ctx: AppCtx) => void {
-  const { years, yearStatus } = ctx.data.provinces;
+  const { yearStatus } = ctx.data.provinces;
+  const years = ctx.timeline;
   el.insertAdjacentHTML("beforeend", `
     <div class="yields" role="list" aria-label="ผลผลิตทั้งประเทศ"></div>
     <div class="controls">
@@ -123,16 +132,14 @@ export function createTopbar(el: HTMLElement, ctx: AppCtx, opts: TopbarOptions):
 
   return (c: AppCtx) => {
     const i = c.yearIndex();
-    const status = yearStatus[i];
+    const status = i >= 0 ? yearStatus[i] : undefined;
     yearLabel.textContent = String(be(c.state.year));
     badge.hidden = status !== "preliminary";
-    slider.value = String(i);
+    slider.value = String(years.indexOf(c.state.year));
     slider.setAttribute("aria-valuetext", `พ.ศ. ${be(c.state.year)}${status === "preliminary" ? " (ตัวเลขเบื้องต้น)" : status === "revised" ? " (ตัวเลขปรับปรุง)" : ""}`);
     lensSel.value = c.state.lens;
     const nat = c.data.provinces.national.yields;
-    yieldsEl.setAttribute("aria-label", `ผลผลิตทั้งประเทศ ปี พ.ศ. ${be(c.state.year)}`);
-    yieldsEl.innerHTML = YIELDS.map((y) =>
-      `<div class="yield" role="listitem" title="${escapeHtml(YIELD_HELP[y.key])}">${ICONS[y.key]}<span class="yield-text"><span class="yield-label">${y.th}</span> <span class="yield-value num">${formatMillionBaht(nat[y.key][i])}</span></span></div>`,
-    ).join("");
+    yieldsEl.setAttribute("aria-label", `มูลค่าเพิ่มทั้งประเทศ ปี พ.ศ. ${be(c.state.year)}`);
+    yieldsEl.innerHTML = yieldsHtml(nat, i);
   };
 }

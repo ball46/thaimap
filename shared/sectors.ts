@@ -51,3 +51,10 @@ export const YIELDS: readonly YieldDef[] = [
 ];
 
 export const YIELD_KEYS: readonly YieldKey[] = YIELDS.map((y) => y.key);
+
+/** One colour per sector for the specialty lens and the map's specialty discs. */
+export const SECTOR_COLORS: Record<SectorKey, string> = {
+  A: "#6fae5a", B: "#8c6d4f", C: "#d08a3c", D: "#e6c84f", E: "#5ea3b5", F: "#b5734a", G: "#4f8fd6",
+  H: "#7c8ccf", I: "#e07a8a", J: "#a77fd9", K: "#3fb39a", L: "#8fbf9f", M: "#c59ae8", N: "#9aa3ad",
+  O: "#b0a47a", P: "#d9a7c7", Q: "#e5a36b", R: "#f06c9b", S: "#7a8a99",
+};

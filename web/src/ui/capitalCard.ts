@@ -13,6 +13,7 @@ export interface CapitalCardModel {
 }
 
 export function capitalCardModel(yearIndex: number, data: Pick<ProvincesJson, "years" | "engineerCapital">): CapitalCardModel {
+  if (yearIndex < 0) return { title: CAPITAL_TITLE, subtitle: SCIENCE_SUBTITLE, top: [], gapText: "ไม่มีข้อมูลผลิตภัณฑ์มวลรวมจังหวัดในปีนี้" };
   const c = data.engineerCapital[yearIndex] ?? { top: [], gap: null };
   const top = c.top.map((t) => ({ ...t, th: PROVINCE_BY_TIS.get(t.tis)?.th ?? t.tis }));
   const gapText = top.length >= 2 && c.gap != null

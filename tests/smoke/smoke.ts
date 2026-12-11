@@ -85,6 +85,13 @@ async function main(): Promise<number> {
         const sub = document.querySelector("#capital .sub");
         if (!sub || box(sub).height === 0) out.push("capital card hides the science subtitle");
         if (!desktop && card.height > 0.25 * stage.height) out.push(`capital card covers ${Math.round((card.height / stage.height) * 100)}% of the map height`);
+        const legendEl = document.getElementById("legend")!;
+        if (!desktop && !legendEl.classList.contains("show-caveat")) {
+          const lg = box(legendEl).height;
+          const pct = (h: number) => Math.round((h / stage.height) * 100);
+          if (lg > 0.18 * stage.height) out.push(`folded legend covers ${pct(lg)}% of the map height`);
+          if (lg + card.height > 0.33 * stage.height) out.push(`legend and capital card together cover ${pct(lg + card.height)}% of the map height`);
+        }
         const badge = document.querySelector(".year-badge:not([hidden])");
         if (badge && box(badge).height > 30) out.push("year badge wraps onto two lines");
         const panel = document.getElementById("panel")!;
@@ -115,6 +122,20 @@ async function main(): Promise<number> {
         }
         ok("page loads; capital card shows กรุงเทพมหานคร; top bar fits");
         await shot("1-load");
+
+        if (!vp.mobile) {
+          await page.click("#open-almanac");
+          const dlg = page.locator("#almanac");
+          await dlg.waitFor({ state: "visible" });
+          await settle();
+          const r = (await dlg.boundingBox())!;
+          await page.mouse.click(r.x + 3, r.y + r.height / 2);
+          await page.waitForTimeout(150);
+          if (!(await dlg.isVisible())) throw new Error("a click in the Almanac's own margin closed it");
+          await page.mouse.click(Math.max(2, r.x - 20), r.y + r.height / 2);
+          await dlg.waitFor({ state: "hidden" });
+          ok("Almanac stays open on a click in its margin and closes on the backdrop");
+        }
 
         await page.selectOption("#lens-select", "gpp_per_capita");
         await hasText("#legend h2", "GPP ต่อหัว");

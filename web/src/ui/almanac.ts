@@ -77,10 +77,14 @@ export function almanacHtml(d: AlmanacData): string {
       แผนที่นี้เขียนขึ้นใหม่ทั้งหมด ไม่ได้คัดลอกโค้ดหรือภาพ ซอร์สโค้ดใช้สัญญาอนุญาต MIT ฟอนต์ IBM Plex Sans Thai และ Trirong ใช้สัญญาอนุญาต SIL Open Font License 1.1</p>`;
 }
 
+/** A click on a modal dialog element itself may land in its padding; only one outside its box is on the backdrop. */
+export const isBackdropClick = (r: { left: number; top: number; right: number; bottom: number }, x: number, y: number) =>
+  x < r.left || x > r.right || y < r.top || y > r.bottom;
+
 export function renderAlmanac(dialog: HTMLDialogElement, d: AlmanacData): void {
   dialog.innerHTML = almanacHtml(d);
   dialog.querySelector(".almanac-close")!.addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (ev) => {
-    if (ev.target === dialog) dialog.close(); // click on the backdrop
+    if (ev.target === dialog && isBackdropClick(dialog.getBoundingClientRect(), ev.clientX, ev.clientY)) dialog.close();
   });
 }

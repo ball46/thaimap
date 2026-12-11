@@ -4,7 +4,9 @@ import { PROVINCE_BY_TIS } from "../../shared/provinces";
 import type { SectorKey } from "../../shared/sectors";
 import { Camera } from "./camera";
 import { MapView } from "./map";
-import { decodeHash, encodeHash, type AppState } from "./state";
+import { decodeHash, encodeHash, mapExtent, type AppState } from "./state";
+import { lensValue, timeline } from "./lensValue";
+import { redrawWhenFontsLoad } from "./fonts";
 import { createTopbar } from "./ui/topbar";
 import { legendModel, renderLegend } from "./ui/legend";
 import { panelModel, renderPanel } from "./ui/panel";
@@ -53,8 +55,9 @@ async function start(): Promise<void> {
   let cam = fit();
 
   const years = data.provinces.years;
+  const allYears = timeline(years, data.lenses.lenses);
   const defaults: AppState = { lens: data.lenses.default, year: years.at(-1)!, selected: null, cam: { x: cam.x, y: cam.y, zoom: 1 } };
-  const valid = { lenses: data.lenses.lenses.map((l) => l.id), years, tis: Object.keys(data.provinces.provinces) };
+  const valid = { lenses: data.lenses.lenses.map((l) => l.id), years: allYears, tis: Object.keys(data.provinces.provinces), bounds: mapExtent(data.world) };
   const state: AppState = decodeHash(location.hash, defaults, valid);
   Object.assign(cam, state.cam);
 
@@ -66,6 +69,8 @@ async function start(): Promise<void> {
     dirty = true;
     requestAnimationFrame(frame);
   };
+  // map names drawn before the web fonts arrive use a fallback face until the next frame
+  redrawWhenFontsLoad(document.fonts, requestRender);
   const writeHash = () => {
     clearTimeout(hashTimer);
     hashTimer = window.setTimeout(() => {
@@ -84,7 +89,8 @@ async function start(): Promise<void> {
       writeHash();
     },
     lens: () => data.lenses.lenses.find((l) => l.id === state.lens) ?? data.lenses.lenses[0]!,
-    yearIndex: () => Math.max(0, years.indexOf(state.year)),
+    timeline: allYears,
+    yearIndex: () => years.indexOf(state.year),
     focusProvince(tis) {
       const p = data.world.provinces[tis];
       if (p) {
@@ -98,7 +104,7 @@ async function start(): Promise<void> {
   const renderUi = () => renderers.forEach((r) => r(ctx));
   const almanac = $<HTMLDialogElement>("almanac");
   renderers.push(createTopbar($("topbar"), ctx, { onAlmanac: () => almanac.showModal() }));
-  renderers.push((c) => renderLegend($("legend"), legendModel(c.lens(), c.yearIndex(), years)));
+  renderers.push((c) => renderLegend($("legend"), legendModel(c.lens(), c.state.year, years)));
   // On phones the card starts collapsed to the winner line, leaving the map visible.
   if (matchMedia("(max-width: 700px)").matches) $("capital").classList.add("collapsed");
   renderers.push((c) => renderCapitalCard($("capital"), capitalCardModel(c.yearIndex(), c.data.provinces), be(c.state.year), (tis) => c.focusProvince(tis)));
@@ -112,7 +118,7 @@ async function start(): Promise<void> {
       return;
     }
     const keepScroll = tis === shownTis ? panel.scrollTop : 0;
-    renderPanel(panel, panelModel(tis, c.yearIndex(), c.data.provinces, c.data.lenses), c.yearIndex(), () => {
+    renderPanel(panel, panelModel(tis, c.state.year, c.data.provinces, c.data.lenses), c.yearIndex(), () => {
       c.set({ selected: null });
       canvas.focus();
     });
@@ -130,7 +136,7 @@ async function start(): Promise<void> {
     const sel = state.selected ? ` เลือก${names(state.selected)}` : "";
     view.render(cam, {
       lens,
-      yearIndex: ctx.yearIndex(),
+      valueOf: (tis) => lensValue(lens, tis, state.year, years),
       selected: state.selected,
       names,
       specialty: specialtyOf,

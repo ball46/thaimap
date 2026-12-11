@@ -8,6 +8,9 @@ export interface AppCtx {
   state: AppState;
   set(patch: Partial<Omit<AppState, "cam">>): void;
   lens(): Lens;
+  /** every year the slider offers (CE) */
+  timeline: number[];
+  /** index of the selected year in the GPP years, or −1 when GPP has no such year */
   yearIndex(): number;
   focusProvince(tis: string): void;
 }

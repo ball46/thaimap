@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { almanacHtml } from "../../web/src/ui/almanac";
+import { almanacHtml, isBackdropClick } from "../../web/src/ui/almanac";
 import { buildProvinces } from "../../pipeline/build/provinces";
 import { buildLenses } from "../../pipeline/build/lenses";
 import { parseGppSheets } from "../../pipeline/sources/nesdc-gpp";
@@ -35,5 +35,14 @@ describe("almanacHtml", () => {
   test("escapes text from data", () => {
     const evil = almanacHtml({ provinces, lenses: buildLenses(provinces), sources: [{ ...sources[0]!, title: "<img src=x onerror=alert(1)>" }], world: { license: { name: "ODbL-1.0", attribution: "a", url: "https://x.org/" } } as any });
     expect(evil).not.toContain("<img src=x");
+  });
+});
+
+describe("isBackdropClick", () => {
+  test("only a click outside the dialog box closes it, not one in its padding", () => {
+    const r = { left: 100, top: 50, right: 700, bottom: 650 };
+    expect(isBackdropClick(r, 104, 300)).toBe(false);
+    expect(isBackdropClick(r, 99, 300)).toBe(true);
+    expect(isBackdropClick(r, 400, 651)).toBe(true);
   });
 });

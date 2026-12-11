@@ -1,6 +1,6 @@
-import type { Lens } from "../../../shared/contracts";
-import { SECTORS, type SectorKey } from "../../../shared/sectors";
-import { colorFor, SECTOR_COLORS } from "../color";
+import type { Lens, LensCategory } from "../../../shared/contracts";
+import { chipText, colorFor } from "../color";
+import { lensValue } from "../lensValue";
 import { escapeHtml, formatNumber } from "../format";
 import { be } from "../app";
 
@@ -28,15 +28,18 @@ export interface LegendModel {
   ends: [string, string];
   mid: string | null;
   noData: number;
-  categories: { key: SectorKey; count: number }[];
+  categories: (LensCategory & { count: number })[];
   caveat: string;
   singleYearNote: string | null;
+  /** for a lens with its own years, when the slider sits outside them */
+  yearsNote: string | null;
 }
 
 const fmtEnd = (v: number) => formatNumber(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2);
 
-export function legendModel(lens: Lens, yearIndex: number, years: number[]): LegendModel {
-  const vals = Object.values(lens.values).map((v) => (lens.perYear ? v[yearIndex] : v[0]) ?? null);
+export function legendModel(lens: Lens, year: number, gppYears: readonly number[]): LegendModel {
+  const vals = Object.keys(lens.values).map((tis) => lensValue(lens, tis, year, gppYears));
+  const own = lens.perYear ? lens.years : undefined;
   const noData = vals.filter((v) => v == null).length;
   const m: LegendModel = {
     title: lens.th,
@@ -52,12 +55,18 @@ export function legendModel(lens: Lens, yearIndex: number, years: number[]): Leg
     caveat: lens.caveat,
     singleYearNote: lens.perYear
       ? null
-      : `ข้อมูลปีเดียว (สำมะโน ${lens.singleYearBE ?? ""}) ไม่เปลี่ยนตามแถบปี${years[yearIndex] != null && lens.singleYearBE !== be(years[yearIndex]!) ? ` ขณะนี้แถบปีอยู่ที่ พ.ศ. ${be(years[yearIndex]!)}` : ""}`,
+      : `ข้อมูลปีเดียว (สำมะโน ${lens.singleYearBE ?? ""}) ไม่เปลี่ยนตามแถบปี${lens.singleYearBE !== be(year) ? ` ขณะนี้แถบปีอยู่ที่ พ.ศ. ${be(year)}` : ""}`,
+    yearsNote: own && !own.includes(year)
+      ? `เลนส์นี้มีข้อมูลปี พ.ศ. ${be(own[0]!)}${own.length > 1 ? `–${be(own.at(-1)!)}` : ""}`
+      : null,
   };
   if (m.kind === "categorical") {
-    const counts = new Map<SectorKey, number>();
-    for (const v of vals) if (typeof v === "string") counts.set(v as SectorKey, (counts.get(v as SectorKey) ?? 0) + 1);
-    m.categories = [...counts].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+    const counts = new Map<string, number>();
+    for (const v of vals) if (typeof v === "string") counts.set(v, (counts.get(v) ?? 0) + 1);
+    m.categories = (lens.categories ?? [])
+      .map((c) => ({ ...c, count: counts.get(c.key) ?? 0 }))
+      .filter((c) => c.count > 0)
+      .sort((a, b) => b.count - a.count);
     return m;
   }
   if (!lens.domain) return m;
@@ -76,15 +85,14 @@ export function legendModel(lens: Lens, yearIndex: number, years: number[]): Leg
   return m;
 }
 
-const sectorTh = (k: SectorKey) => SECTORS.find((s) => s.key === k)?.th ?? k;
-
-export function renderLegend(el: HTMLElement, m: LegendModel): void {
+/** The legend's markup; `open` shows the details that phones fold away. */
+export function legendHtml(m: LegendModel, open: boolean): string {
   const parts = [`<h2>${escapeHtml(m.title)}</h2>`];
   if (m.subtitle) parts.push(`<p class="sub">${escapeHtml(m.subtitle)}</p>`);
   parts.push(`<p class="unit">หน่วย: ${escapeHtml(m.unit)}</p>`);
   if (m.kind === "categorical") {
     parts.push(`<ul class="swatches">${m.categories
-      .map((c) => `<li><span class="chip" style="background:${SECTOR_COLORS[c.key]}">${c.key}</span>${escapeHtml(sectorTh(c.key))} <span class="num">(${c.count})</span></li>`)
+      .map((c) => `<li><span class="chip" style="background:${c.color};color:${chipText(c.color)}">${escapeHtml(c.short)}</span>${escapeHtml(c.th)} <span class="num">(${c.count})</span></li>`)
       .join("")}</ul>`);
   } else if (m.bins.length) {
     const max = Math.max(1, ...m.bins);
@@ -93,18 +101,23 @@ export function renderLegend(el: HTMLElement, m: LegendModel): void {
       const h = n ? Math.max(2, (n / max) * 36) : 0;
       return `<rect x="${(i * w + 0.5).toFixed(1)}" y="${(38 - h).toFixed(1)}" width="${(w - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${m.binColors[i]}"/>`;
     }).join("");
-    const strip = m.binColors.map((c, i) => `<rect x="${(i * w).toFixed(1)}" y="42" width="${(w + 0.6).toFixed(1)}" height="9" fill="${c}"/>`).join("");
-    const midMark = m.mid ? `<line x1="144" x2="144" y1="0" y2="53" stroke="#efe6d2" stroke-dasharray="2 2" stroke-width="1"/>` : "";
-    parts.push(`<svg viewBox="0 0 288 54" role="img" aria-label="ฮิสโทแกรมจำนวนจังหวัดตามค่า">${bars}${strip}${midMark}</svg>`);
+    const strip = m.binColors.map((c, i) => `<rect x="${(i * w).toFixed(1)}" y="1" width="${(w + 0.6).toFixed(1)}" height="9" fill="${c}"/>`).join("");
+    const mid = (h: number) => (m.mid ? `<line x1="144" x2="144" y1="0" y2="${h}" stroke="#efe6d2" stroke-dasharray="2 2" stroke-width="1"/>` : "");
+    parts.push(`<svg class="hist" viewBox="0 0 288 40" role="img" aria-label="ฮิสโทแกรมจำนวนจังหวัดตามค่า">${bars}${mid(40)}</svg>`);
+    parts.push(`<svg class="strip" viewBox="0 0 288 11" aria-hidden="true">${strip}${mid(11)}</svg>`);
     parts.push(`<div class="ends"><span>${m.ends[0]}</span>${m.mid ? `<span>${escapeHtml(m.mid)}</span>` : ""}<span>${m.ends[1]}</span></div>`);
   }
   if (m.noData) parts.push(`<span class="nodata"><i></i>ไม่มีข้อมูล ${m.noData} จังหวัด</span>`);
   if (m.singleYearNote) parts.push(`<p class="single-year">${escapeHtml(m.singleYearNote)}</p>`);
-  // phones fold the caveat behind a button; the open state lives on the legend element across re-renders
-  const open = el.classList.contains("show-caveat");
-  parts.push(`<button type="button" class="caveat-toggle" aria-expanded="${open}" aria-controls="legend-caveat">ข้อควรระวังในการอ่าน ${open ? "▴" : "▾"}</button>`);
+  if (m.yearsNote) parts.push(`<p class="single-year">${escapeHtml(m.yearsNote)}</p>`);
+  parts.push(`<button type="button" class="icon-btn caveat-toggle" aria-expanded="${open}" aria-controls="legend-caveat" aria-label="${open ? "ซ่อน" : "แสดง"}รายละเอียดและข้อควรระวัง">${open ? "▴" : "▾"}</button>`);
   parts.push(`<p class="caveat" id="legend-caveat">${escapeHtml(m.caveat)}</p>`);
-  el.innerHTML = parts.join("");
+  return parts.join("");
+}
+
+export function renderLegend(el: HTMLElement, m: LegendModel): void {
+  // phones fold the histogram, unit and caveat behind a button; the open state lives on the element across re-renders
+  el.innerHTML = legendHtml(m, el.classList.contains("show-caveat"));
   el.querySelector(".caveat-toggle")!.addEventListener("click", () => {
     el.classList.toggle("show-caveat");
     renderLegend(el, m);

@@ -3,6 +3,7 @@ import { PROVINCE_BY_TIS } from "../../../shared/provinces";
 import { SECTORS, YIELDS, type SectorKey } from "../../../shared/sectors";
 import { be } from "../app";
 import { escapeHtml, formatMillionBaht, formatNumber, formatPercent, NO_DATA_TEXT } from "../format";
+import { lensValue } from "../lensValue";
 import { CAPITAL_TITLE, SCIENCE_SUBTITLE } from "./capitalCard";
 
 export interface PanelModel {
@@ -24,16 +25,17 @@ const sectorTh = (k: SectorKey) => SECTORS.find((s) => s.key === k)!.th;
 
 function lensValueText(lens: Lens, v: number | string | null | undefined): string {
   if (v == null) return NO_DATA_TEXT;
-  if (typeof v === "string") return lens.scale === "categorical" && SECTORS.some((s) => s.key === v) ? sectorTh(v as SectorKey) : v;
+  if (typeof v === "string") return lens.categories?.find((c) => c.key === v)?.th ?? v;
   const digits = Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2;
   return `${formatNumber(v, digits)} ${lens.unit}`;
 }
 
-export function panelModel(tis: string, yearIndex: number, data: ProvincesJson, lenses: LensesJson): PanelModel {
+/** The panel for one province in `year` (CE); a year without GPP data shows no-data rows. */
+export function panelModel(tis: string, year: number, data: ProvincesJson, lenses: LensesJson): PanelModel {
   const p = data.provinces[tis]!;
   const prov = PROVINCE_BY_TIS.get(tis);
-  const i = yearIndex;
-  const status = data.yearStatus[i];
+  const i = data.years.indexOf(year);
+  const status = i >= 0 ? data.yearStatus[i] : undefined;
   const badges: PanelModel["badges"] = [];
   if (data.engineerCapital[i]?.top[0]?.tis === tis) {
     badges.push({ label: CAPITAL_TITLE, ruleText: `${SCIENCE_SUBTITLE}: ${data.rules.texts.engineerCapital}`, earned: true });
@@ -61,7 +63,7 @@ export function panelModel(tis: string, yearIndex: number, data: ProvincesJson, 
     tis,
     name: prov?.th ?? tis,
     en: prov?.en ?? "",
-    yearBE: be(data.years[i]!),
+    yearBE: be(year),
     yearNote: status === "preliminary" ? "ตัวเลขเบื้องต้น" : status === "revised" ? "ตัวเลขปรับปรุง" : "",
     badges,
     yields: YIELDS.map((y) => ({ th: y.th, valueText: formatMillionBaht(p.yields[y.key][i]) })),
@@ -69,8 +71,7 @@ export function panelModel(tis: string, yearIndex: number, data: ProvincesJson, 
     trend: data.years.map((year, k) => ({ year, lq: p.scienceLq[k] ?? null })),
     rank: rank == null ? NO_DATA_TEXT : `${rank} / ${total}`,
     lensRows: lenses.lenses.map((l) => {
-      const vals = l.values[tis];
-      const v = vals ? (l.perYear ? vals[i] : vals[0]) : null;
+      const v = lensValue(l, tis, year, data.years);
       return { th: l.perYear ? l.th : `${l.th} (สำมะโน ${l.singleYearBE ?? ""})`, valueText: lensValueText(l, v) };
     }),
     population: p.population[i] == null ? NO_DATA_TEXT : `${formatNumber(p.population[i]!)} คน`,
@@ -105,29 +106,31 @@ function trendSvg(m: PanelModel, yearIndex: number): string {
       ? `<circle cx="${(padL + s[0]![0]).toFixed(1)}" cy="${(padT + s[0]![1]).toFixed(1)}" r="2" fill="#e8c983"/>`
       : `<polyline fill="none" stroke="#e8c983" stroke-width="2" points="${s.map(([x, y]) => `${(padL + x).toFixed(1)},${(padT + y).toFixed(1)}`).join(" ")}"/>`).join("");
   const cx = padL + (yearIndex / Math.max(1, m.trend.length - 1)) * w;
-  const cur = m.trend[yearIndex]?.lq;
+  const cur = yearIndex >= 0 ? m.trend[yearIndex]?.lq : null;
   const dot = cur != null ? `<circle cx="${cx.toFixed(1)}" cy="${(padT + h - (Math.min(cur, max) / max) * h).toFixed(1)}" r="4" fill="#fff4d6" stroke="#121c27"/>` : "";
   const first = m.trend[0]?.year, last = m.trend.at(-1)?.year;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="แนวโน้มค่าความกระจุกตัวไอทีและวิชาชีพ พ.ศ. ${first != null ? be(first) : ""} ถึง ${last != null ? be(last) : ""}${m.trend.some((t) => t.lq == null) ? " มีช่วงที่ไม่มีข้อมูล" : ""}">
     <line x1="${padL}" x2="${W - 6}" y1="${y1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#8f8671" stroke-dasharray="3 3"/>
     <text class="axis" x="${padL - 4}" y="${(y1 + 3).toFixed(1)}" text-anchor="end">1.0</text>
     <text class="axis" x="${padL - 4}" y="${padT + 8}" text-anchor="end">${formatNumber(max, 1)}</text>
-    <line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${padT}" y2="${padT + h}" stroke="rgba(201,164,92,.35)"/>
+    ${yearIndex >= 0 ? `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${padT}" y2="${padT + h}" stroke="rgba(201,164,92,.35)"/>` : ""}
     ${lines}${dot}
     <text class="axis" x="${padL}" y="${H - 3}">${first != null ? be(first) : ""}</text>
     <text class="axis" x="${W - 6}" y="${H - 3}" text-anchor="end">${last != null ? be(last) : ""}</text>
   </svg>`;
 }
 
-export function renderPanel(el: HTMLElement, m: PanelModel, yearIndex: number, onClose: () => void): void {
+/** The panel's markup; `yearIndex` is the selected year's place in the GPP years, −1 when it has none. */
+export function panelHtml(m: PanelModel, yearIndex: number): string {
   const maxShare = Math.max(0.01, ...m.sectors.map((s) => Math.max(s.share ?? 0, s.nationalShare ?? 0)));
-  el.innerHTML = `
+  return `
     <button type="button" class="icon-btn panel-close" aria-label="ปิดรายละเอียดจังหวัด">✕</button>
     <p class="eyebrow">พ.ศ. ${m.yearBE}${m.yearNote ? ` · ${m.yearNote}` : ""}</p>
     <h2>${escapeHtml(m.name)}</h2>
     <p class="en">${escapeHtml(m.en)} · ประชากร ${escapeHtml(m.population)}</p>
     <div class="badges">${m.badges.map((b) => `<div class="badge${b.earned ? "" : " none"}"><strong>${escapeHtml(b.label)}</strong><span>${escapeHtml(b.ruleText)}</span></div>`).join("")}</div>
     <h3>ค่าความกระจุกตัวไอทีและวิชาชีพ</h3>
+    <p class="sub">${escapeHtml(SCIENCE_SUBTITLE)}</p>
     <p class="rank-line">อันดับ <strong class="num">${escapeHtml(m.rank)}</strong></p>
     <div class="trend">${trendSvg(m, yearIndex)}</div>
     <h3>ผลผลิต (มูลค่าเพิ่ม)</h3>
@@ -141,5 +144,9 @@ export function renderPanel(el: HTMLElement, m: PanelModel, yearIndex: number, o
         <span class="pct">${formatPercent(s.share)}</span></li>`).join("")}
     </ul>
     <p class="sectors-note">แท่งสีทอง = สัดส่วนในจังหวัด · ขีดตั้ง = สัดส่วนของทั้งประเทศ</p>`;
+}
+
+export function renderPanel(el: HTMLElement, m: PanelModel, yearIndex: number, onClose: () => void): void {
+  el.innerHTML = panelHtml(m, yearIndex);
   el.querySelector(".panel-close")!.addEventListener("click", onClose);
 }
