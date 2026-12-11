@@ -9,6 +9,87 @@ import type { CountryShapes } from "../sources/natural-earth";
 export const DEFAULT_RADIUS_KM = 10;
 export const SMALL_RADIUS_KM = 8;
 export const MAX_FALLBACKS = 5;
+/** Neighbouring land is kept this far beyond Thailand (km) so the map never ends in a straight edge when zoomed out. */
+export const LAND_MARGIN_KM = { x: 4000, y: 2500 };
+export const LAND_TOLERANCE_KM = 3;
+export const LAND_MIN_AREA_KM2 = 50;
+
+export type Ring = [number, number][];
+type Box = { minX: number; minY: number; maxX: number; maxY: number };
+type Pt = [number, number];
+
+/** Sutherland–Hodgman against an axis-aligned box; input may repeat its first point, output does not. */
+function clipRing(ring: number[][], b: Box): Pt[] {
+  let pts: Pt[] = ring.map(([x, y]) => [x!, y!]);
+  if (pts.length > 1 && pts[0]![0] === pts.at(-1)![0] && pts[0]![1] === pts.at(-1)![1]) pts.pop();
+  const atX = (a: Pt, c: Pt, x: number): Pt => [x, a[1] + ((x - a[0]) / (c[0] - a[0])) * (c[1] - a[1])];
+  const atY = (a: Pt, c: Pt, y: number): Pt => [a[0] + ((y - a[1]) / (c[1] - a[1])) * (c[0] - a[0]), y];
+  const sides: [(p: Pt) => boolean, (a: Pt, c: Pt) => Pt][] = [
+    [(p) => p[0] >= b.minX, (a, c) => atX(a, c, b.minX)],
+    [(p) => p[0] <= b.maxX, (a, c) => atX(a, c, b.maxX)],
+    [(p) => p[1] >= b.minY, (a, c) => atY(a, c, b.minY)],
+    [(p) => p[1] <= b.maxY, (a, c) => atY(a, c, b.maxY)],
+  ];
+  for (const [inside, cross] of sides) {
+    const out: Pt[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const cur = pts[i]!, prev = pts[(i + pts.length - 1) % pts.length]!;
+      if (inside(cur)) {
+        if (!inside(prev)) out.push(cross(prev, cur));
+        out.push(cur);
+      } else if (inside(prev)) out.push(cross(prev, cur));
+    }
+    pts = out;
+    if (!pts.length) break;
+  }
+  return pts;
+}
+
+/** Douglas–Peucker on an open polyline (endpoints kept), with an explicit stack. */
+function simplifyLine(pts: Pt[], tol: number): Pt[] {
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack: [number, number][] = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    const [ax, ay] = pts[a]!, [bx, by] = pts[b]!;
+    const len = Math.hypot(bx - ax, by - ay);
+    let far = -1, fd = tol;
+    for (let i = a + 1; i < b; i++) {
+      const [px, py] = pts[i]!;
+      const d = len === 0 ? Math.hypot(px - ax, py - ay) : Math.abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / len;
+      if (d > fd) { fd = d; far = i; }
+    }
+    if (far >= 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+function simplifyRing(pts: Pt[], tol: number): Pt[] {
+  if (pts.length <= 4) return pts;
+  let far = 0, fd = -1;
+  pts.forEach(([x, y], i) => { const d = Math.hypot(x - pts[0]![0], y - pts[0]![1]); if (d > fd) { fd = d; far = i; } });
+  const a = simplifyLine(pts.slice(0, far + 1), tol);
+  const b = simplifyLine([...pts.slice(far), pts[0]!], tol);
+  return [...a.slice(0, -1), ...b.slice(0, -1)];
+}
+
+const ringArea = (r: Pt[]) =>
+  Math.abs(r.reduce((s, [x, y], i) => { const [x2, y2] = r[(i + 1) % r.length]!; return s + x * y2 - x2 * y; }, 0)) / 2;
+
+/** Neighbouring land for drawing under the hexes: clipped to `box`, simplified, rounded to 0.1 km, specks dropped. */
+export function landUnderlay(foreign: PlanarMP[], box: Box, toleranceKm: number, minAreaKm2: number): Ring[] {
+  const out: Ring[] = [];
+  for (const mp of foreign) {
+    for (const poly of mp) {
+      for (const ring of poly) {
+        const pts = simplifyRing(clipRing(ring, box), toleranceKm).map(([x, y]): Pt => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+        if (pts.length >= 3 && ringArea(pts) >= minAreaKm2) out.push(pts);
+      }
+    }
+  }
+  return out;
+}
 
 export interface ProvinceShape { tis: string; mp: PlanarMP; areaKm2: number }
 
@@ -23,7 +104,7 @@ const inShape = (s: Shape, x: number, y: number) =>
  * Give every hex a province by its centre, then let provinces with no hex claim one:
  * smallest first, each takes the hex nearest its pole of inaccessibility that is not another province's only hex.
  */
-export function assignHexes(provinces: ProvinceShape[], foreign: PlanarMP[], radiusKm: number): WorldJson {
+export function assignHexes(provinces: ProvinceShape[], foreign: PlanarMP[], radiusKm: number, land: Ring[] = []): WorldJson {
   const shapes = provinces.map((p) => shape(p.mp));
   const foreignShapes = foreign.map(shape);
   let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -87,6 +168,7 @@ export function assignHexes(provinces: ProvinceShape[], foreign: PlanarMP[], rad
       province: owner,
     },
     provinces: out,
+    land,
     license: {
       name: "ODbL-1.0",
       attribution: "© ผู้ร่วมให้ข้อมูล OpenStreetMap และ geoBoundaries (gbOpen THA ADM1); การแบ่งช่องหกเหลี่ยมเป็นข้อมูลอนุพันธ์โดย thaimap",
@@ -106,11 +188,18 @@ registerBuilder({
     for (const f of gb.features) merged.set(f.properties.tis, [...(merged.get(f.properties.tis) ?? []), ...projectGeometry(f.geometry)]);
     const provs = [...merged].map(([tis, mp]) => ({ tis, mp, areaKm2: multiPolygonArea(mp) }));
     const foreign = ne.features.map((f) => projectGeometry(f.geometry));
+    const thai = provs.map((p) => bboxOfPlanar(p.mp));
+    const box = {
+      minX: Math.min(...thai.map((b) => b[0])) - LAND_MARGIN_KM.x, minY: Math.min(...thai.map((b) => b[1])) - LAND_MARGIN_KM.y,
+      maxX: Math.max(...thai.map((b) => b[2])) + LAND_MARGIN_KM.x, maxY: Math.max(...thai.map((b) => b[3])) + LAND_MARGIN_KM.y,
+    };
+    const land = landUnderlay(foreign, box, LAND_TOLERANCE_KM, LAND_MIN_AREA_KM2);
+    ctx.note(`land underlay: ${land.length} rings, ${land.reduce((n, r) => n + r.length, 0)} points`);
     const fallbacks = (w: WorldJson) => Object.entries(w.provinces).filter(([, p]) => p.usedFallback).map(([t]) => t);
-    let w = assignHexes(provs, foreign, DEFAULT_RADIUS_KM);
+    let w = assignHexes(provs, foreign, DEFAULT_RADIUS_KM, land);
     if (fallbacks(w).length > MAX_FALLBACKS) {
       ctx.note(`hex radius dropped to ${SMALL_RADIUS_KM} km: ${fallbacks(w).length} provinces needed the fallback at ${DEFAULT_RADIUS_KM} km`);
-      w = assignHexes(provs, foreign, SMALL_RADIUS_KM);
+      w = assignHexes(provs, foreign, SMALL_RADIUS_KM, land);
     }
     const name = (t: string) => PROVINCE_BY_TIS.get(t)?.th ?? t;
     for (const t of fallbacks(w)) ctx.note(`fallback hex for ${name(t)} (no hex centre inside the province)`);

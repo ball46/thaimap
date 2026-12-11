@@ -31,3 +31,22 @@ export function newestRelease(id: string): string | null {
   const done = readdirSync(dir).filter((d) => existsSync(join(dir, d, "manifest.json"))).sort();
   return done.length ? join(dir, done.at(-1)!) : null;
 }
+
+/** Source files whose behaviour shapes the built data: a change to any of them makes every builder stale. */
+export function codeFiles(): string[] {
+  const out: string[] = [];
+  for (const dir of ["pipeline", "shared"]) {
+    for (const f of new Bun.Glob("**/*.ts").scanSync({ cwd: join(ROOT, dir) })) out.push(join(ROOT, dir, f));
+  }
+  return out.sort();
+}
+
+/** sha256 over the paths and contents of `files`, independent of their order. */
+export async function fingerprintFiles(files: string[]): Promise<string> {
+  const h = new Bun.CryptoHasher("sha256");
+  for (const f of [...files].sort()) {
+    h.update(f);
+    h.update(new Uint8Array(await Bun.file(f).arrayBuffer()));
+  }
+  return h.digest("hex");
+}

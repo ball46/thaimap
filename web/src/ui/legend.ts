@@ -100,6 +100,13 @@ export function renderLegend(el: HTMLElement, m: LegendModel): void {
   }
   if (m.noData) parts.push(`<span class="nodata"><i></i>ไม่มีข้อมูล ${m.noData} จังหวัด</span>`);
   if (m.singleYearNote) parts.push(`<p class="single-year">${escapeHtml(m.singleYearNote)}</p>`);
-  parts.push(`<p class="caveat">${escapeHtml(m.caveat)}</p>`);
+  // phones fold the caveat behind a button; the open state lives on the legend element across re-renders
+  const open = el.classList.contains("show-caveat");
+  parts.push(`<button type="button" class="caveat-toggle" aria-expanded="${open}" aria-controls="legend-caveat">ข้อควรระวังในการอ่าน ${open ? "▴" : "▾"}</button>`);
+  parts.push(`<p class="caveat" id="legend-caveat">${escapeHtml(m.caveat)}</p>`);
   el.innerHTML = parts.join("");
+  el.querySelector(".caveat-toggle")!.addEventListener("click", () => {
+    el.classList.toggle("show-caveat");
+    renderLegend(el, m);
+  });
 }

@@ -25,6 +25,8 @@ export const worldSchema = z
         usedFallback: z.boolean(),
       }),
     ),
+    /** neighbouring land drawn under the hexes (km rings, even-odd), from Natural Earth (public domain) */
+    land: z.array(z.array(z.tuple([num, num])).min(3)),
     license: z.object({ name: z.literal("ODbL-1.0"), attribution: z.string(), url: z.string().url() }),
   })
   .superRefine((w, ctx) => {

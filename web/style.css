@@ -157,6 +157,10 @@ select.lens-select { max-width: 260px; }
 .legend svg { display: block; width: 100%; height: auto; }
 .legend .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-dim); margin-top: 2px; }
 .legend .caveat { margin: 8px 0 0; font-size: 12px; color: var(--ink-dim); line-height: 1.5; }
+.legend .caveat-toggle {
+  display: none; margin-top: 6px; min-height: 26px; padding: 0 2px; background: none; border: 0;
+  font-size: 12px; color: var(--bronze-hi); cursor: pointer; text-decoration: underline dotted;
+}
 .legend .single-year { margin: 6px 0 0; font-size: 12px; color: var(--bronze-hi); }
 .legend .swatches { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 12px; }
 .legend .swatches li { display: flex; align-items: center; gap: 5px; }
@@ -235,7 +239,8 @@ select.lens-select { max-width: 260px; }
   .capital li:first-child .name { font-size: 17px; }
   .capital-toggle { display: inline-block; position: absolute; top: 6px; right: 6px; }
   .legend { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 10px 12px; }
-  .legend .caveat { display: none; }
+  .legend .caveat-toggle { display: inline-block; }
+  .legend:not(.show-caveat) .caveat { display: none; }
   .zoom { right: 10px; bottom: auto; top: 50%; transform: translateY(-50%); }
   .panel:not([hidden]) ~ .zoom { display: none; }
   .map-hint { display: none; }

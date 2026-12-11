@@ -4,7 +4,7 @@ import type { SectorKey } from "../../shared/sectors";
 import type { Camera } from "./camera";
 import { colorFor, FOREIGN, NODATA, SECTOR_COLORS } from "./color";
 
-/** A fingertip: taps this close to a small province select it while hexes are smaller than this on screen. */
+/** A fingertip: a tap on sea or foreign land this close to a small province selects it, while hexes are smaller than this on screen. */
 export const TAP_RADIUS_PX = 22;
 /** Provinces with this many hexes or fewer are hard to hit at country zoom. */
 export const SMALL_PROVINCE_HEXES = 3;
@@ -26,15 +26,18 @@ function indexOf(world: WorldJson): Index {
   return ix;
 }
 
-/** Province under a screen point, pulling toward small provinces when hexes are too small to tap. */
+/**
+ * Province under a screen point. A tap on a Thai province always selects that province; a tap on sea or
+ * foreign land is pulled to the nearest hex of a small province within a fingertip, so islands and tiny
+ * coastal provinces stay tappable at country zoom without stealing taps from their neighbours.
+ */
 export function hitTestWorld(world: WorldJson, cam: Camera, sx: number, sy: number): string | null {
   const ix = indexOf(world);
   const [wx, wy] = cam.screenToWorld([sx, sy]);
   const [q, r] = pixelToHex(wx, wy, world.hexRadiusKm);
   const i = ix.byQR.get(`${q},${r}`);
   const direct = i != null && world.cells.kind[i] === 1 ? world.cells.province[i]! : null;
-  if (world.hexRadiusKm * cam.scale >= TAP_RADIUS_PX) return direct;
-  if (direct && ix.small.some(([t]) => t === direct)) return direct;
+  if (direct || world.hexRadiusKm * cam.scale >= TAP_RADIUS_PX) return direct;
   let best: string | null = null;
   let bestD = TAP_RADIUS_PX;
   for (const [tis, hexes] of ix.small) {
@@ -44,7 +47,7 @@ export function hitTestWorld(world: WorldJson, cam: Camera, sx: number, sy: numb
       if (d < bestD) { bestD = d; best = tis; }
     }
   }
-  return best ?? direct;
+  return best;
 }
 
 // Pointy-top corner k sits at angle 60k − 30° (y down). Neighbour direction → the edge's two corners.
@@ -156,6 +159,16 @@ export class MapView {
     const corners = hexCorners(0, 0, rPx * 1.01); // slight overlap hides hairline seams
     const tx = (wx: number) => (wx - cam.x) * s + W / 2;
     const ty = (wy: number) => (wy - cam.y) * s + H / 2;
+
+    // neighbouring land beyond the hex grid; inside the grid the sea hexes below paint over it
+    ctx.beginPath();
+    for (const ring of world.land) {
+      ctx.moveTo(tx(ring[0]![0]), ty(ring[0]![1]));
+      for (let k = 1; k < ring.length; k++) ctx.lineTo(tx(ring[k]![0]), ty(ring[k]![1]));
+      ctx.closePath();
+    }
+    ctx.fillStyle = FOREIGN;
+    ctx.fill("evenodd");
     const { x, y, kind, province } = world.cells;
 
     // group visible cells by fill so each colour is one path
@@ -187,11 +200,15 @@ export class MapView {
       }
     };
 
-    if (rPx >= 4 && seaGhost.length) {
+    if (seaGhost.length) {
       hexPath(seaGhost);
-      ctx.strokeStyle = "rgba(201,164,92,0.07)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.fillStyle = sea; // same gradient as the background, so the grid edge is seamless
+      ctx.fill();
+      if (rPx >= 4) {
+        ctx.strokeStyle = "rgba(201,164,92,0.07)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
     }
     for (const [fill, pts] of groups) {
       hexPath(pts);

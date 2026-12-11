@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assignHexes } from "../../../pipeline/build/world";
+import { assignHexes, landUnderlay } from "../../../pipeline/build/world";
 import { hexToPixel } from "../../../shared/hexgrid";
 import { worldSchema } from "../../../shared/contracts";
 
@@ -44,5 +44,39 @@ describe("assignHexes", () => {
   test("output matches the world contract", () => {
     const A = { tis: "10", mp: [rect(0, 0, 60, 60)], areaKm2: 3600 };
     expect(() => worldSchema.parse(assignHexes([A], [], 10))).not.toThrow();
+  });
+});
+
+describe("landUnderlay", () => {
+  const area = (ring: [number, number][]) =>
+    Math.abs(ring.reduce((a, [x, y], i) => { const [x2, y2] = ring[(i + 1) % ring.length]!; return a + x * y2 - x2 * y; }, 0)) / 2;
+  const window = { minX: 0, minY: -1000, maxX: 1000, maxY: 1000 };
+
+  test("clips neighbouring land to the window", () => {
+    const rings = landUnderlay([[rect(-50, -50, 50, 50)]], window, 1, 10);
+    expect(rings.length).toBe(1);
+    expect(rings[0]!.every(([x]) => x >= 0 && x <= 50)).toBe(true);
+    expect(area(rings[0]!)).toBeCloseTo(5000, 0);
+  });
+
+  test("simplifies straight runs and rounds to 0.1 km", () => {
+    const ring = [[10, 10], [55.55, 10], [100, 10], [100, 55.55], [100, 100], [10, 100], [10, 10]];
+    const [out] = landUnderlay([[[ring]]], window, 1, 10);
+    expect(out!.length).toBe(4);
+    expect(out!.every(([x, y]) => Math.round(x * 10) === x * 10 && Math.round(y * 10) === y * 10)).toBe(true);
+  });
+
+  test("drops islands smaller than the minimum area and keeps holes as rings", () => {
+    const islet = rect(500, 500, 502, 502)[0]!;
+    const withHole = [rect(100, 100, 300, 300)[0]!, rect(150, 150, 250, 250)[0]!];
+    const rings = landUnderlay([[[islet]], [withHole]], window, 1, 10);
+    expect(rings.length).toBe(2);
+  });
+
+  test("assignHexes carries the underlay and passes the contract", () => {
+    const land = landUnderlay([[rect(200, 0, 300, 100)]], { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 }, 1, 10);
+    const w = assignHexes([{ tis: "10", mp: [rect(0, 0, 100, 100)], areaKm2: 10000 }], [], 10, land);
+    expect(worldSchema.safeParse(w).success).toBe(true);
+    expect(w.land.length).toBe(1);
   });
 });

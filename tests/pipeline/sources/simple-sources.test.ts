@@ -26,6 +26,15 @@ describe("natural-earth", () => {
     const out = processNaturalEarth(ne as any);
     expect(out.features.map((f) => f.properties.iso3)).toEqual(["MMR"]);
   });
+
+  test("natural-earth keeps far neighbours that show when zoomed out", () => {
+    const fc = structuredClone(ne) as any;
+    const square = (x0: number, y0: number, x1: number, y1: number) => ({ type: "Polygon", coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
+    fc.features.push({ type: "Feature", properties: { ADM0_A3: "NPL" }, geometry: square(80, 26.4, 88.2, 30.4) });
+    fc.features.push({ type: "Feature", properties: { ADM0_A3: "PHL" }, geometry: square(117, 5, 126.6, 18.5) });
+    const out = processNaturalEarth(fc);
+    expect(out.features.map((f) => f.properties.iso3).sort()).toEqual(["MMR", "NPL", "PHL"]);
+  });
 });
 
 describe("nso-census-workers", () => {

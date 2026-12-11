@@ -38,7 +38,11 @@ async function main(): Promise<number> {
   const { chromium } = await import("playwright");
   const world = JSON.parse(readFileSync(join(ROOT, "site/data/world.json"), "utf8"));
   const years: number[] = JSON.parse(readFileSync(join(ROOT, "site/data/provinces.json"), "utf8")).years;
-  const [lx, ly] = world.provinces["75"].label as [number, number];
+  const label = (tis: string) => world.provinces[tis].label as [number, number];
+  // provinces next to Bangkok or Sing Buri, then the smallest coastal one, tapped at country zoom
+  const TAPS: [string, string][] = [["12", "นนทบุรี"], ["11", "สมุทรปราการ"], ["13", "ปทุมธานี"], ["15", "อ่างทอง"], ["75", "สมุทรสงคราม"]];
+  // a point east of the hex grid at mid-latitude: Cambodia / Vietnam highlands, real land
+  const beyond: [number, number] = [world.bounds.maxX + 150, (world.bounds.minY + world.bounds.maxY) / 2];
   mkdirSync(OUT, { recursive: true });
 
   const { base, proc } = await startServer(process.env.THAIMAP_BUN ?? "bun");
@@ -99,6 +103,16 @@ async function main(): Promise<number> {
         await page.goto(`${base}/`);
         await hasText("#capital li", "กรุงเทพมหานคร");
         await assertLayout("on load");
+        if (vp.mobile) {
+          if (await page.isVisible("#legend .caveat")) throw new Error("phone legend should fold its caveat behind a button");
+          await page.click("#legend .caveat-toggle");
+          await hasText("#legend .caveat", "สำนักงานใหญ่");
+          await page.click("#legend .caveat-toggle");
+          await page.locator("#legend .caveat").waitFor({ state: "hidden" });
+          ok("phone legend caveat opens and closes");
+        } else {
+          await hasText("#legend .caveat", "สำนักงานใหญ่");
+        }
         ok("page loads; capital card shows กรุงเทพมหานคร; top bar fits");
         await shot("1-load");
 
@@ -122,17 +136,21 @@ async function main(): Promise<number> {
         ok("search finds บึงกาฬ and the panel shows ไม่มีข้อมูล");
         await shot("3-bueng-kan-2548");
 
-        // Centre the view on Samut Songkhram's label hex at country zoom, then tap the middle of the map.
-        await page.evaluate((h) => { location.hash = h; }, `lens=gpp_per_capita&year=2005&at=${lx},${ly},1`);
-        await page.locator("#panel").waitFor({ state: "hidden" });
-        const box = (await page.locator("#map").boundingBox())!;
-        const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
-        const onMap = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.id, [cx, cy]);
-        if (onMap !== "map") throw new Error(`map centre is covered by #${onMap}`);
-        if (vp.mobile) await page.touchscreen.tap(cx, cy);
-        else await page.mouse.click(cx, cy);
-        await hasText("#panel h2", "สมุทรสงคราม");
-        ok(`${vp.mobile ? "tap" : "click"} selects สมุทรสงคราม`);
+        // Centre each province's label hex at country zoom, then tap the middle of the map.
+        for (const [tis, th] of TAPS) {
+          const [lx, ly] = label(tis);
+          await page.evaluate((h) => { location.hash = h; }, `lens=gpp_per_capita&year=2005&at=${lx},${ly},1`);
+          await page.locator("#panel").waitFor({ state: "hidden" });
+          const box = (await page.locator("#map").boundingBox())!;
+          const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+          const onMap = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.id, [cx, cy]);
+          if (onMap !== "map") throw new Error(`map centre is covered by #${onMap}`);
+          if (vp.mobile) await page.touchscreen.tap(cx, cy);
+          else await page.mouse.click(cx, cy);
+          const got = (await page.locator("#panel h2").textContent({ timeout: 3000 }).catch(() => null))?.trim();
+          if (got !== th) throw new Error(`${vp.mobile ? "tap" : "click"} on ${th} selected ${got ?? "nothing"}`);
+        }
+        ok(`${vp.mobile ? "taps" : "clicks"} at country zoom select นนทบุรี, สมุทรปราการ, ปทุมธานี, อ่างทอง and สมุทรสงคราม`);
         await shot("4-samut-songkhram");
 
         await page.waitForFunction(() => location.hash.includes("p=75"));
@@ -152,6 +170,17 @@ async function main(): Promise<number> {
         await hasText("#legend h2", "ค่าความกระจุกตัว");
         await page.waitForTimeout(300);
         await shot("6-science-lq-2567");
+
+        await page.evaluate((h) => { location.hash = h; }, `lens=science_lq&year=2024&at=${beyond[0]},${beyond[1]},1`);
+        await settle();
+        await page.waitForTimeout(200);
+        const [r, , b] = await page.evaluate(() => {
+          const c = document.getElementById("map") as HTMLCanvasElement;
+          return [...c.getContext("2d")!.getImageData(Math.floor(c.width / 2), Math.floor(c.height / 2), 1, 1).data];
+        });
+        if (b! - r! > 35) throw new Error(`land beyond the hex grid is drawn as sea (rgb ${r}, …, ${b})`);
+        ok("neighbouring land beyond the hex grid is drawn as land");
+        await shot("7-beyond-grid");
 
         if (errors.length) throw new Error(`console errors: ${errors.join(" | ")}`);
         ok("no console errors");

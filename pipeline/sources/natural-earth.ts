@@ -5,8 +5,8 @@ import { registerSource, type Source } from "../core/registry";
 import { bboxOf, type FeatureCollection } from "../../shared/geojson";
 
 const URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson";
-/** lon/lat window around Thailand; countries outside it are dropped. */
-const WINDOW = { lon: [92, 110], lat: [2, 24] } as const;
+/** lon/lat window that covers the map zoomed all the way out; countries outside it are dropped. */
+const WINDOW = { lon: [60, 140], lat: [-15, 45] } as const;
 
 export type CountryShapes = FeatureCollection<{ iso3: string }>;
 

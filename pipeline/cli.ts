@@ -7,7 +7,7 @@ import {
   builders, isFresh, markBuilt, orderBuilders, readBuilderState, sources, type BuildCtx,
 } from "./core/registry";
 import {
-  INTERIM_DIR, RAW_DIR, ROOT, SITE_DIR, STATE_DIR, WEB_DATA_DIR, newestRelease, readJson, writeJsonAtomic,
+  INTERIM_DIR, RAW_DIR, ROOT, SITE_DIR, STATE_DIR, WEB_DATA_DIR, codeFiles, fingerprintFiles, newestRelease, readJson, writeJsonAtomic,
 } from "./core/store";
 
 const args = process.argv.slice(2);
@@ -51,8 +51,9 @@ async function processAll(): Promise<void> {
   }
 }
 
-async function hashInputs(requires: string[]): Promise<string> {
+async function hashInputs(requires: string[], code: string): Promise<string> {
   const h = new Bun.CryptoHasher("sha256");
+  h.update(code);
   for (const r of requires) {
     const p = r.startsWith("src:") ? join(INTERIM_DIR, `${r.slice(4)}.json`) : join(WEB_DATA_DIR, r);
     h.update(r);
@@ -66,8 +67,9 @@ async function hashInputs(requires: string[]): Promise<string> {
 
 async function buildAll(): Promise<void> {
   const allNotes: string[] = [];
+  const code = await fingerprintFiles(codeFiles());
   for (const b of orderBuilders([...builders()])) {
-    const hash = await hashInputs([...b.requires, `builder:${b.id}`]);
+    const hash = await hashInputs(b.requires, code);
     const outputsExist = b.produces.every((f) => existsSync(join(WEB_DATA_DIR, f)));
     if (!force && outputsExist && (await isFresh(b, hash))) {
       allNotes.push(...((await readBuilderState(b.id))?.notes ?? []));
