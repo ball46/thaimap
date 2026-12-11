@@ -99,6 +99,8 @@ async function start(): Promise<void> {
   const almanac = $<HTMLDialogElement>("almanac");
   renderers.push(createTopbar($("topbar"), ctx, { onAlmanac: () => almanac.showModal() }));
   renderers.push((c) => renderLegend($("legend"), legendModel(c.lens(), c.yearIndex(), years)));
+  // On phones the card starts collapsed to the winner line, leaving the map visible.
+  if (matchMedia("(max-width: 700px)").matches) $("capital").classList.add("collapsed");
   renderers.push((c) => renderCapitalCard($("capital"), capitalCardModel(c.yearIndex(), c.data.provinces), be(c.state.year), (tis) => c.focusProvince(tis)));
   const panel = $<HTMLElement>("panel");
   let shownTis: string | null = null;
@@ -213,12 +215,15 @@ async function start(): Promise<void> {
     if (e.key === "Escape" && state.selected && !($("almanac") as HTMLDialogElement).open) ctx.set({ selected: null });
   });
 
-  window.addEventListener("resize", () => {
+  // The stage starts below the top bar, whose height depends on the viewport, fonts and text size.
+  const topbar = $("topbar");
+  new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`)).observe(topbar);
+  new ResizeObserver(() => {
     const keep = { x: cam.x, y: cam.y, zoom: cam.zoom };
     cam = fit();
     Object.assign(cam, keep);
     requestRender();
-  });
+  }).observe(canvas);
   window.addEventListener("hashchange", () => {
     const next = decodeHash(location.hash, defaults, valid);
     if (encodeHash(next) === encodeHash({ ...state, cam: { x: cam.x, y: cam.y, zoom: cam.zoom } })) return;

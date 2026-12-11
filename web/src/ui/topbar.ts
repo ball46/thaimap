@@ -28,6 +28,7 @@ export function createTopbar(el: HTMLElement, ctx: AppCtx, opts: TopbarOptions):
   el.insertAdjacentHTML("beforeend", `
     <div class="yields" role="list" aria-label="ผลผลิตทั้งประเทศ"></div>
     <div class="controls">
+      <div class="ctl-time">
       <div class="year">
         <span class="year-label num" aria-hidden="true"></span>
         <span class="year-badge" hidden>เบื้องต้น</span>
@@ -37,6 +38,8 @@ export function createTopbar(el: HTMLElement, ctx: AppCtx, opts: TopbarOptions):
       <select id="lens-select" class="lens-select">
         ${ctx.data.lenses.lenses.map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.th)}</option>`).join("")}
       </select>
+      </div>
+      <div class="ctl-find">
       <div class="search">
         <label class="visually-hidden" for="search">ค้นหาจังหวัด</label>
         <input id="search" type="search" placeholder="ค้นหาจังหวัด" autocomplete="off" role="combobox"
@@ -44,6 +47,7 @@ export function createTopbar(el: HTMLElement, ctx: AppCtx, opts: TopbarOptions):
         <ul id="search-list" role="listbox" aria-label="ผลการค้นหา" hidden></ul>
       </div>
       <button id="open-almanac" class="icon-btn" type="button">อภิธาน</button>
+      </div>
     </div>`);
   const yieldsEl = el.querySelector<HTMLElement>(".yields")!;
   const yearLabel = el.querySelector<HTMLElement>(".year-label")!;
@@ -128,7 +132,7 @@ export function createTopbar(el: HTMLElement, ctx: AppCtx, opts: TopbarOptions):
     const nat = c.data.provinces.national.yields;
     yieldsEl.setAttribute("aria-label", `ผลผลิตทั้งประเทศ ปี พ.ศ. ${be(c.state.year)}`);
     yieldsEl.innerHTML = YIELDS.map((y) =>
-      `<div class="yield" role="listitem" title="${escapeHtml(YIELD_HELP[y.key])}">${ICONS[y.key]}<span><span class="yield-label">${y.th}</span><br><span class="yield-value num">${formatMillionBaht(nat[y.key][i])}</span></span></div>`,
+      `<div class="yield" role="listitem" title="${escapeHtml(YIELD_HELP[y.key])}">${ICONS[y.key]}<span class="yield-text"><span class="yield-label">${y.th}</span> <span class="yield-value num">${formatMillionBaht(nat[y.key][i])}</span></span></div>`,
     ).join("");
   };
 }
