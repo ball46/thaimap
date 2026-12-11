@@ -1,2 +1,1 @@
-// Each source module registers itself on import.
-export {};
+import "./nesdc-gpp";
