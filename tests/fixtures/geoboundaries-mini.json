@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"shapeName":"Bangkok","shapeISO":"TH-10"},"geometry":{"type":"Polygon","coordinates":[[[100.4,13.6],[100.9,13.6],[100.9,13.95],[100.4,13.95],[100.4,13.6]]]}},
+{"type":"Feature","properties":{"shapeName":"Nonthaburi Province","shapeISO":"TH-12"},"geometry":{"type":"Polygon","coordinates":[[[100.3,13.95],[100.6,13.95],[100.6,14.15],[100.3,14.15],[100.3,13.95]]]}},
+{"type":"Feature","properties":{"shapeName":"Phuket Province","shapeISO":"TH-83"},"geometry":{"type":"MultiPolygon","coordinates":[[[[98.25,7.75],[98.45,7.75],[98.45,8.15],[98.25,8.15],[98.25,7.75]]]]}}
+]}

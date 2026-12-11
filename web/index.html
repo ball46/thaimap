@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>thaimap · เมืองหลวงวิศวกรของไทยอยู่ที่ไหน</title>
+  <meta name="description" content="แผนที่หกเหลี่ยม 77 จังหวัดจากข้อมูลเปิดภาครัฐ ดูว่าแต่ละจังหวัดถนัดอะไร และจังหวัดไหนกระจุกตัวด้านไอทีและงานวิชาชีพมากที่สุด ตั้งแต่ พ.ศ. 2538 ถึง 2567">
+  <meta name="theme-color" content="#0b1420">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 9v14L16 30 4 23V9z' fill='%23121c27' stroke='%23c9a45c' stroke-width='2'/%3E%3Cpath d='M16 9l6 3.5v7L16 23l-6-3.5v-7z' fill='%23c9a45c'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/plex-thai-thai-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar" class="topbar" aria-label="แถบควบคุม">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14L16 30 4 23V9z"/><path class="core" d="M16 9l6 3.5v7L16 23l-6-3.5v-7z"/></svg>
+      <div class="brand-text">
+        <span class="brand-name">thaimap</span>
+        <span class="brand-sub">แผนที่ความถนัด 77 จังหวัด</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <canvas id="map" class="map" tabindex="0" role="img" aria-label="แผนที่ประเทศไทย"></canvas>
+    <p class="map-hint" aria-hidden="true">ลากเพื่อเลื่อน · ซูมด้วยล้อเมาส์หรือสองนิ้ว · แตะจังหวัดเพื่อดูรายละเอียด</p>
+    <section id="capital" class="card capital" aria-live="polite" aria-label="เมืองหลวงวิศวกร"></section>
+    <section id="legend" class="card legend" aria-label="คำอธิบายสี"></section>
+    <aside id="panel" class="panel" aria-label="รายละเอียดจังหวัด" hidden></aside>
+    <div class="zoom" role="group" aria-label="ซูม">
+      <button id="zoom-in" type="button" aria-label="ซูมเข้า">+</button>
+      <button id="zoom-out" type="button" aria-label="ซูมออก">−</button>
+      <button id="zoom-fit" type="button" aria-label="ดูทั้งประเทศ">⬡</button>
+    </div>
+    <div id="status" class="status" role="status">กำลังโหลดข้อมูล…</div>
+  </main>
+
+  <dialog id="almanac" class="almanac" aria-label="อภิธาน"></dialog>
+
+  <noscript><p class="status">แผนที่นี้ต้องเปิด JavaScript</p></noscript>
+  <script type="module" src="src/main.ts"></script>
+</body>
+</html>

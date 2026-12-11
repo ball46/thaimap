@@ -1,0 +1,23 @@
+{
+  "name": "thaimap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "bun test",
+    "pipeline": "bun pipeline/cli.ts"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.2",
+    "polylabel": "^2.1.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.1",
+    "bun-types": "^1.4.5",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2"
+  }
+}

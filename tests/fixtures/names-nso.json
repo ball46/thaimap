@@ -1,0 +1,387 @@
+[
+ {
+  "pro_code": "56",
+  "pro_n_t": "พะเยา",
+  "pro_n_e": "PHAYAO"
+ },
+ {
+  "pro_code": "54",
+  "pro_n_t": "แพร่",
+  "pro_n_e": "PHRAE"
+ },
+ {
+  "pro_code": "37",
+  "pro_n_t": "อำนาจเจริญ",
+  "pro_n_e": "AMNAT CHAROEN"
+ },
+ {
+  "pro_code": "36",
+  "pro_n_t": "ชัยภูมิ",
+  "pro_n_e": "CHAIYAPHUM"
+ },
+ {
+  "pro_code": "60",
+  "pro_n_t": "นครสวรรค์",
+  "pro_n_e": "NAKHON SAWAN"
+ },
+ {
+  "pro_code": "61",
+  "pro_n_t": "อุทัยธานี",
+  "pro_n_e": "UTHAI THANI"
+ },
+ {
+  "pro_code": "62",
+  "pro_n_t": "กำแพงเพชร",
+  "pro_n_e": "KAMPHAENG PHET"
+ },
+ {
+  "pro_code": "63",
+  "pro_n_t": "ตาก",
+  "pro_n_e": "TAK"
+ },
+ {
+  "pro_code": "64",
+  "pro_n_t": "สุโขทัย",
+  "pro_n_e": "SUKHOTHAI"
+ },
+ {
+  "pro_code": "65",
+  "pro_n_t": "พิษณุโลก",
+  "pro_n_e": "PHITSANULOK"
+ },
+ {
+  "pro_code": "66",
+  "pro_n_t": "พิจิตร",
+  "pro_n_e": "PHICHIT"
+ },
+ {
+  "pro_code": "67",
+  "pro_n_t": "เพชรบูรณ์",
+  "pro_n_e": "PHETCHABUN"
+ },
+ {
+  "pro_code": "82",
+  "pro_n_t": "พังงา",
+  "pro_n_e": "PHANGNGA"
+ },
+ {
+  "pro_code": "83",
+  "pro_n_t": "ภูเก็ต",
+  "pro_n_e": "PHUKET"
+ },
+ {
+  "pro_code": "80",
+  "pro_n_t": "นครศรีธรรมราช",
+  "pro_n_e": "NAKHON SI THAMMARAT"
+ },
+ {
+  "pro_code": "81",
+  "pro_n_t": "กระบี่",
+  "pro_n_e": "KRABI"
+ },
+ {
+  "pro_code": "86",
+  "pro_n_t": "ชุมพร",
+  "pro_n_e": "CHUMPHON"
+ },
+ {
+  "pro_code": "84",
+  "pro_n_t": "สุราษฎ์ธานี",
+  "pro_n_e": "SURAT THANI"
+ },
+ {
+  "pro_code": "85",
+  "pro_n_t": "ระนอง",
+  "pro_n_e": "RANONG"
+ },
+ {
+  "pro_code": "24",
+  "pro_n_t": "ฉะเชิงเทรา",
+  "pro_n_e": "CHACHOENGSAO"
+ },
+ {
+  "pro_code": "25",
+  "pro_n_t": "ปราจีนบุรี",
+  "pro_n_e": "PRACHIN BURI"
+ },
+ {
+  "pro_code": "26",
+  "pro_n_t": "นครนายก",
+  "pro_n_e": "NAKHON NAYOK"
+ },
+ {
+  "pro_code": "27",
+  "pro_n_t": "สระแก้ว",
+  "pro_n_e": "Sa Kaeo"
+ },
+ {
+  "pro_code": "20",
+  "pro_n_t": "ชลบุรี",
+  "pro_n_e": "CHON BURI"
+ },
+ {
+  "pro_code": "21",
+  "pro_n_t": "ระยอง",
+  "pro_n_e": "RAYONG"
+ },
+ {
+  "pro_code": "22",
+  "pro_n_t": "จันทบุรี",
+  "pro_n_e": "Chanthaburi"
+ },
+ {
+  "pro_code": "49",
+  "pro_n_t": "มุกดาหาร",
+  "pro_n_e": "MUKDAHAN"
+ },
+ {
+  "pro_code": "46",
+  "pro_n_t": "กาฬสินธุ์",
+  "pro_n_e": "KALASIN"
+ },
+ {
+  "pro_code": "47",
+  "pro_n_t": "สกลนคร",
+  "pro_n_e": "SAKON NAKHON"
+ },
+ {
+  "pro_code": "44",
+  "pro_n_t": "มหาสารคาม",
+  "pro_n_e": "MAHA SARAKHAM"
+ },
+ {
+  "pro_code": "45",
+  "pro_n_t": "ร้อยเอ็ด",
+  "pro_n_e": "ROI ET"
+ },
+ {
+  "pro_code": "42",
+  "pro_n_t": "เลย",
+  "pro_n_e": "LOEI"
+ },
+ {
+  "pro_code": "43",
+  "pro_n_t": "หนองคาย",
+  "pro_n_e": "Nongkhai"
+ },
+ {
+  "pro_code": "40",
+  "pro_n_t": "ขอนแก่น",
+  "pro_n_e": "KHON KAEN"
+ },
+ {
+  "pro_code": "41",
+  "pro_n_t": "อุดรธานี",
+  "pro_n_e": "UDON THANI"
+ },
+ {
+  "pro_code": "35",
+  "pro_n_t": "ยโสธร",
+  "pro_n_e": "YASOTHON"
+ },
+ {
+  "pro_code": "14",
+  "pro_n_t": "พระนครศรีอยุธยา",
+  "pro_n_e": "PHRA NAKHON SI AYUTTHAYA"
+ },
+ {
+  "pro_code": "23",
+  "pro_n_t": "ตราด",
+  "pro_n_e": "TRAT"
+ },
+ {
+  "pro_code": "39",
+  "pro_n_t": "หนองบัวลำภู",
+  "pro_n_e": "NONG BUA LAM PHU"
+ },
+ {
+  "pro_code": "34",
+  "pro_n_t": "อุบลราชธานี",
+  "pro_n_e": "UBON RATCHATHANI"
+ },
+ {
+  "pro_code": "77",
+  "pro_n_t": "ประจวบคีรีขันธ์",
+  "pro_n_e": "PRACHUAP KHIRI KHAN"
+ },
+ {
+  "pro_code": "76",
+  "pro_n_t": "เพชรบุรี",
+  "pro_n_e": "PHETCHABURI"
+ },
+ {
+  "pro_code": "53",
+  "pro_n_t": "อุตรดิตถ์",
+  "pro_n_e": "UTTARADIT"
+ },
+ {
+  "pro_code": "52",
+  "pro_n_t": "ลำปาง",
+  "pro_n_e": "LAMPANG"
+ },
+ {
+  "pro_code": "33",
+  "pro_n_t": "ศรีสะเกษ",
+  "pro_n_e": "SI SA KET"
+ },
+ {
+  "pro_code": "55",
+  "pro_n_t": "น่าน",
+  "pro_n_e": "NAN"
+ },
+ {
+  "pro_code": "48",
+  "pro_n_t": "นครพนม",
+  "pro_n_e": "NAKHON PHANOM"
+ },
+ {
+  "pro_code": "12",
+  "pro_n_t": "นนทบุรี",
+  "pro_n_e": "NONTHABURI"
+ },
+ {
+  "pro_code": "57",
+  "pro_n_t": "เชียงราย",
+  "pro_n_e": "CHIANG RAI"
+ },
+ {
+  "pro_code": "75",
+  "pro_n_t": "สมุทรสงคราม",
+  "pro_n_e": "SAMUT SONGKHRAM"
+ },
+ {
+  "pro_code": "74",
+  "pro_n_t": "สมุทรสาคร",
+  "pro_n_e": "SAMUT SAKHON"
+ },
+ {
+  "pro_code": "73",
+  "pro_n_t": "นครปฐม",
+  "pro_n_e": "NAKHON PATHOM"
+ },
+ {
+  "pro_code": "72",
+  "pro_n_t": "สุพรรณบุรี",
+  "pro_n_e": "SUPHAN BURI"
+ },
+ {
+  "pro_code": "71",
+  "pro_n_t": "กาญจนบุรี",
+  "pro_n_e": "KANCHANABURI"
+ },
+ {
+  "pro_code": "70",
+  "pro_n_t": "ราชบุรี",
+  "pro_n_e": "RATCHABURI"
+ },
+ {
+  "pro_code": "91",
+  "pro_n_t": "สตูล",
+  "pro_n_e": "SATUN"
+ },
+ {
+  "pro_code": "90",
+  "pro_n_t": "สงขลา",
+  "pro_n_e": "SONGKHLA"
+ },
+ {
+  "pro_code": "93",
+  "pro_n_t": "พัทลุง",
+  "pro_n_e": "PHATTHALUNG"
+ },
+ {
+  "pro_code": "92",
+  "pro_n_t": "ตรัง",
+  "pro_n_e": "TRANG"
+ },
+ {
+  "pro_code": "95",
+  "pro_n_t": "ยะลา",
+  "pro_n_e": "YALA"
+ },
+ {
+  "pro_code": "94",
+  "pro_n_t": "ปัตตานี",
+  "pro_n_e": "PATTANI"
+ },
+ {
+  "pro_code": "32",
+  "pro_n_t": "สุรินทร์",
+  "pro_n_e": "SURIN"
+ },
+ {
+  "pro_code": "96",
+  "pro_n_t": "นราธิวาส",
+  "pro_n_e": "NARATHIWAT"
+ },
+ {
+  "pro_code": "11",
+  "pro_n_t": "สมุทรปราการ",
+  "pro_n_e": "SAMUT PRAKAN"
+ },
+ {
+  "pro_code": "10",
+  "pro_n_t": "กรุงเทพมหานคร",
+  "pro_n_e": "BANGKOK"
+ },
+ {
+  "pro_code": "13",
+  "pro_n_t": "ปทุมธานี",
+  "pro_n_e": "PHATHUM THANI"
+ },
+ {
+  "pro_code": "38",
+  "pro_n_t": "บึงกาฬ",
+  "pro_n_e": "Bueangkan"
+ },
+ {
+  "pro_code": "15",
+  "pro_n_t": "อ่างทอง",
+  "pro_n_e": "ANG THONG"
+ },
+ {
+  "pro_code": "58",
+  "pro_n_t": "แม่ฮ่องสอน",
+  "pro_n_e": "MAE HONG SON"
+ },
+ {
+  "pro_code": "17",
+  "pro_n_t": "สิงห์บุรี",
+  "pro_n_e": "SING BURI"
+ },
+ {
+  "pro_code": "16",
+  "pro_n_t": "ลพบุรี",
+  "pro_n_e": "LOP BURI"
+ },
+ {
+  "pro_code": "19",
+  "pro_n_t": "สระบุรี",
+  "pro_n_e": "SARABURI"
+ },
+ {
+  "pro_code": "18",
+  "pro_n_t": "ชัยนาท",
+  "pro_n_e": "CHAI NAT"
+ },
+ {
+  "pro_code": "31",
+  "pro_n_t": "บุรีรัมย์",
+  "pro_n_e": "BURI RAM"
+ },
+ {
+  "pro_code": "30",
+  "pro_n_t": "นครราชสีมา",
+  "pro_n_e": "NAKHON RATCHASIMA"
+ },
+ {
+  "pro_code": "51",
+  "pro_n_t": "ลำพูน",
+  "pro_n_e": "LAMPHUN"
+ },
+ {
+  "pro_code": "50",
+  "pro_n_t": "เชียงใหม่",
+  "pro_n_e": "CHIANG MAI"
+ }
+]
