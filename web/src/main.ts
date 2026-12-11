@@ -5,6 +5,8 @@ import type { SectorKey } from "../../shared/sectors";
 import { Camera } from "./camera";
 import { MapView } from "./map";
 import { decodeHash, encodeHash, type AppState } from "./state";
+import { createTopbar } from "./ui/topbar";
+import { legendModel, renderLegend } from "./ui/legend";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -91,6 +93,9 @@ async function start(): Promise<void> {
     },
   };
   const renderUi = () => renderers.forEach((r) => r(ctx));
+  const almanac = $<HTMLDialogElement>("almanac");
+  renderers.push(createTopbar($("topbar"), ctx, { onAlmanac: () => almanac.showModal() }));
+  renderers.push((c) => renderLegend($("legend"), legendModel(c.lens(), c.yearIndex(), years)));
 
   const names = (tis: string) => PROVINCE_BY_TIS.get(tis)?.th ?? tis;
   const specialtyOf = (tis: string) => (data.provinces.provinces[tis]?.specialty[ctx.yearIndex()] ?? null) as SectorKey | null;
