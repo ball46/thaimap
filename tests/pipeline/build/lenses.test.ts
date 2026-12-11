@@ -3,6 +3,7 @@ import { buildLenses } from "../../../pipeline/build/lenses";
 import { buildProvinces } from "../../../pipeline/build/provinces";
 import { parseGppSheets } from "../../../pipeline/sources/nesdc-gpp";
 import { lensesSchema } from "../../../shared/contracts";
+import { SECTOR_KEYS } from "../../../shared/sectors";
 import fixture from "../../fixtures/gpp-rows.json";
 
 const { data } = buildProvinces(parseGppSheets(fixture as unknown as Record<string, unknown[][]>), {
@@ -36,10 +37,23 @@ describe("buildLenses", () => {
     expect(c.values["10"]![0]).toBeGreaterThan(0);
   });
 
-  test("specialty lens is categorical over sector keys", () => {
+  test("specialty lens: a sector, or none when no sector passes, and null only without data", () => {
     const s = lens("specialty");
     expect(s.scale).toBe("categorical");
-    for (const v of Object.values(s.values).flat()) expect(v === null || /^[A-S]$/.test(String(v))).toBe(true);
+    expect(s.categories!.map((c) => c.key)).toEqual([...SECTOR_KEYS, "none"]);
+    expect(s.categories!.at(-1)!.th).toBe("ไม่มีสาขาผ่านเกณฑ์");
+    for (const [tis, vals] of Object.entries(s.values)) {
+      const d = data.provinces[tis]!;
+      vals.forEach((v, i) => expect(v).toBe(d.yields.gold[i] == null ? null : d.specialty[i] ?? "none"));
+    }
+    expect(s.values["38"]![data.years.indexOf(2010)]).toBeNull();
+  });
+
+  test("a province-year with data but no passing sector reads none, not no data", () => {
+    const d = structuredClone(data);
+    const i = d.years.indexOf(2024);
+    d.provinces["40"]!.specialty[i] = null;
+    expect(buildLenses(d).lenses.find((l) => l.id === "specialty")!.values["40"]![i]).toBe("none");
   });
 
   test("values follow the province series with nulls kept", () => {

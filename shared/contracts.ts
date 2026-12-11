@@ -99,6 +99,15 @@ export type ProvinceData = z.infer<typeof provinceDataSchema>;
 export const SLICE1_LENS_IDS = ["science_lq", "science_value", "gpp_per_capita", "specialty", "census_workers"] as const;
 export type LensId = string;
 
+const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i);
+export const lensCategorySchema = z.object({
+  key: z.string().min(1),
+  /** one or two characters drawn in the legend chip */
+  short: z.string().min(1).max(2),
+  th: z.string().min(1),
+  color: hexColor,
+});
+
 export const lensSchema = z.object({
   id: z.string().regex(/^[a-z0-9_]+$/),
   th: z.string().min(1),
@@ -114,8 +123,30 @@ export const lensSchema = z.object({
   values: z.record(z.string(), z.array(z.union([num, z.string()]).nullable())),
   caveat: z.string(),
   sources: z.array(z.string()),
+  /** categorical lenses: every value a province may take, in display order */
+  categories: z.array(lensCategorySchema).min(1).optional(),
+  /** CE years a per-year lens's values follow; omitted means the GPP years of provinces.json */
+  years: z.array(z.number().int()).min(1).optional(),
+}).superRefine((l, ctx) => {
+  const issue = (message: string) => ctx.addIssue({ code: "custom", message: `lens ${l.id}: ${message}` });
+  if (l.scale === "categorical") {
+    if (!l.categories) issue("a categorical lens must list its categories");
+    else {
+      const keys = new Set(l.categories.map((c) => c.key));
+      const bad = new Set(Object.values(l.values).flat().filter((v): v is string => typeof v === "string" && !keys.has(v)));
+      if (bad.size) issue(`value(s) ${[...bad].join(", ")} are not categories`);
+    }
+  }
+  if (l.years) {
+    const ys = l.years;
+    if (!l.perYear) issue("only a per-year lens can have its own years");
+    if (ys.some((y, i) => i > 0 && y <= ys[i - 1]!)) issue("years must be ascending");
+    const wrong = Object.entries(l.values).find(([, v]) => v.length !== ys.length);
+    if (wrong) issue(`${wrong[0]} has ${wrong[1].length} values for ${ys.length} years`);
+  }
 });
 export type Lens = z.infer<typeof lensSchema>;
+export type LensCategory = z.infer<typeof lensCategorySchema>;
 export const lensesSchema = z.object({ default: z.string(), lenses: z.array(lensSchema).min(1) }).superRefine((l, ctx) => {
   if (!l.lenses.some((x) => x.id === l.default)) ctx.addIssue({ code: "custom", message: `default lens ${l.default} not in lenses` });
 });

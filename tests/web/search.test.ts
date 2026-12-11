@@ -26,4 +26,10 @@ describe("searchProvinces", () => {
     expect(searchProvinces("zzzz")).toEqual([]);
     expect(searchProvinces("บุรี", 3).length).toBe(3);
   });
+
+  test("finds sara am typed as nikhahit followed by sara aa", () => {
+    expect(first("ล\u0E4D\u0E32ปาง")).toBe("52");
+    expect(first("ก\u0E4D\u0E32แพงเพชร")).toBe("62");
+    expect(first("ลำปาง")).toBe("52");
+  });
 });

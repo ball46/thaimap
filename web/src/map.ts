@@ -88,7 +88,8 @@ function buildEdges(world: WorldJson): Edges {
 
 export interface RenderInput {
   lens: Lens;
-  yearIndex: number;
+  /** each province's value under the lens in the selected year */
+  valueOf: (tis: string) => number | string | null;
   selected: string | null;
   names: (tis: string) => string;
   specialty: (tis: string) => SectorKey | null;
@@ -174,13 +175,8 @@ export class MapView {
     // group visible cells by fill so each colour is one path
     const groups = new Map<string, number[]>();
     const seaGhost: number[] = [];
-    const yi = input.yearIndex;
-    const valueOf = (tis: string) => {
-      const v = input.lens.values[tis];
-      return v ? (input.lens.perYear ? v[yi] : v[0]) : null;
-    };
     const fillOf = new Map<string, string>();
-    for (const tis of Object.keys(world.provinces)) fillOf.set(tis, colorFor(input.lens, valueOf(tis)));
+    for (const tis of Object.keys(world.provinces)) fillOf.set(tis, colorFor(input.lens, input.valueOf(tis)));
 
     for (let i = 0; i < x.length; i++) {
       const cx = tx(x[i]!), cy = ty(y[i]!);

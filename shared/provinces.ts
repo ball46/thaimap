@@ -110,7 +110,8 @@ export const PROVINCE_BY_TIS: ReadonlyMap<string, Province> = new Map(PROVINCES.
 
 /** Normalise a province name for matching: case, spacing, prefixes and punctuation. */
 export function normalizeName(name: string): string {
-  let s = name.normalize("NFC").trim().replace(/^\d{4}\s*-\s*/, "").toLowerCase();
+  // NFKC also turns sara am (U+0E33) into nikhahit + sara aa, so either way of typing it matches
+  let s = name.normalize("NFKC").trim().replace(/^\d{4}\s*-\s*/, "").toLowerCase();
   s = s.replace(/^\s*จังหวัด/, "").replace(/^\s*จ\./, "").replace(/^\s*changwat\b/, "");
   s = s.replace(/\bprovince\b/g, "");
   return s.replace(/[\s.\-'’ฯ]/g, "");

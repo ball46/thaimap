@@ -14,6 +14,8 @@ export interface CheckCtx { now: Date; notes: string[]; warnings: string[] }
 const SUM_TOLERANCE = 0.005;
 const BUENG_KAN = "38";
 const BUENG_KAN_FIRST_YEAR = 2011;
+/** The spec covers the NESDC series from 1995 onward, one value per year. */
+const FIRST_YEAR = 1995;
 const th = (tis: string) => PROVINCE_BY_TIS.get(tis)?.th ?? tis;
 
 async function load<T>(dir: string, file: string, schema: ZodType<T>, out: CheckLine[]): Promise<T | null> {
@@ -54,8 +56,19 @@ function checkWorld(w: WorldJson, out: CheckLine[]): void {
   else out.push({ grade: "PASS", text: "world.json: every province has at least one hex" });
 }
 
+function checkYearAxis(years: number[], out: CheckLine[]): void {
+  if (years.some((y, i) => i > 0 && y <= years[i - 1]!)) {
+    out.push({ grade: "FAIL", text: `provinces.json: year axis is not in ascending order: ${years.join(", ")}` });
+  } else if (years[0] !== FIRST_YEAR || years.some((y, i) => i > 0 && y !== years[i - 1]! + 1)) {
+    out.push({ grade: "WARN", text: `provinces.json: year axis ${years[0]}–${years.at(-1)} (${years.length} years) is not one value per year from ${FIRST_YEAR}` });
+  } else {
+    out.push({ grade: "PASS", text: `provinces.json: year axis ${FIRST_YEAR}–${years.at(-1)}, one value per year` });
+  }
+}
+
 function checkProvinces(d: ProvincesJson, ctx: CheckCtx, out: CheckLine[]): void {
   provinceSet(Object.keys(d.provinces), "provinces.json", out);
+  checkYearAxis(d.years, out);
 
   const badNulls: string[] = [];
   let buengKanNulls = 0;

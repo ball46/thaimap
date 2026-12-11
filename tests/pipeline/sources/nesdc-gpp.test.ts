@@ -58,4 +58,19 @@ describe("parseGppSheets", () => {
     broken.NE![i]![0] = "0199 - ATLANTIS";
     expect(() => parseGppSheets(broken)).toThrow(/GPP layout.*ATLANTIS/);
   });
+
+  test("throws GPP layout when a needed row appears twice in a block", () => {
+    const broken = structuredClone(sheets);
+    const i = broken.NE!.findIndex((r) => r[0] === "Information and communication");
+    broken.NE!.splice(i + 1, 0, [...broken.NE![i]!]);
+    expect(() => parseGppSheets(broken)).toThrow(/GPP layout.*twice/);
+  });
+
+  test("throws GPP layout when the year header skips a year", () => {
+    const broken = structuredClone(sheets);
+    const row = broken.WK!.find((r) => r.some((c) => String(c).trim() === "2000"))!;
+    const k = row.findIndex((c) => String(c).trim() === "2000");
+    row[k] = typeof row[k] === "number" ? 2002 : "2002";
+    expect(() => parseGppSheets(broken)).toThrow(/GPP layout.*consecutive/);
+  });
 });

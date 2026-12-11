@@ -58,13 +58,22 @@ describe("runChecks", () => {
 
   test("WARN when newest year < now.year − 2", async () => {
     const dir = await writeWebData();
-    expect(has(await runChecks(dir, { ...ctx, now: new Date("2027-06-01T00:00:00Z") }), "WARN", /2024/)).toBe(true);
-    expect(has(await runChecks(dir, ctx), "WARN", /2024/)).toBe(false);
+    expect(has(await runChecks(dir, { ...ctx, now: new Date("2027-06-01T00:00:00Z") }), "WARN", /newest GPP year is 2024/)).toBe(true);
+    expect(has(await runChecks(dir, ctx), "WARN", /newest GPP year is 2024/)).toBe(false);
   });
 
   test("builder notes become NOTE lines and fetch warnings become WARN lines", async () => {
     const lines = await runChecks(await writeWebData(), { ...ctx, notes: ["one-hex province: X"], warnings: ["census source failed"] });
     expect(has(lines, "NOTE", /one-hex province: X/)).toBe(true);
     expect(has(lines, "WARN", /census source failed/)).toBe(true);
+  });
+
+  test("FAIL when the years are not in ascending order", async () => {
+    const lines = await runChecks(await writeWebData((d) => (d.provinces.years = [2011, 2010, 2024])), ctx);
+    expect(has(lines, "FAIL", /year axis/)).toBe(true);
+  });
+
+  test("WARN when the year axis has gaps or does not start in 1995", async () => {
+    expect(has(await runChecks(await writeWebData(), ctx), "WARN", /year axis/)).toBe(true);
   });
 });

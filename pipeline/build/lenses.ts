@@ -1,5 +1,13 @@
 import { registerBuilder } from "../core/registry";
-import { lensesSchema, type Lens, type LensesJson, type ProvincesJson } from "../../shared/contracts";
+import { lensesSchema, type Lens, type LensCategory, type LensesJson, type ProvincesJson } from "../../shared/contracts";
+import { SECTOR_COLORS, SECTORS } from "../../shared/sectors";
+
+/** A province-year with data where no sector passes the specialty rule: a result, not missing data. */
+export const NO_SPECIALTY: LensCategory = { key: "none", short: "–", th: "ไม่มีสาขาผ่านเกณฑ์", color: "#8a8070" };
+const SPECIALTY_CATEGORIES: LensCategory[] = [
+  ...SECTORS.map((s) => ({ key: s.key, short: s.key, th: s.th, color: SECTOR_COLORS[s.key] })),
+  NO_SPECIALTY,
+];
 
 const SCIENCE_SUBTITLE = "วัดจากมูลค่าเพิ่มสาขาไอทีและวิชาชีพ";
 const HEAD_OFFICE = "GPP นับผลผลิตตามที่ตั้งของสถานประกอบการ สำนักงานใหญ่ในกรุงเทพฯ จึงดันตัวเลขของกรุงเทพฯ ให้สูงกว่าความจริงในพื้นที่";
@@ -58,7 +66,9 @@ export function buildLenses(p: ProvincesJson): LensesJson {
     },
     {
       id: "specialty", th: "ความถนัดของจังหวัด", unit: "สาขา", scale: "categorical", domain: null, perYear: true,
-      values: per((d) => d.specialty), caveat: p.rules.texts.specialty, sources: ["nesdc-gpp"],
+      categories: SPECIALTY_CATEGORIES,
+      values: per((d) => d.specialty.map((k, i) => (d.yields.gold[i] == null ? null : k ?? NO_SPECIALTY.key))),
+      caveat: p.rules.texts.specialty, sources: ["nesdc-gpp"],
     },
     {
       id: "census_workers", th: "คนทำงานในสถานประกอบการต่อประชากร 1,000 คน", unit: "คนต่อประชากร 1,000 คน",

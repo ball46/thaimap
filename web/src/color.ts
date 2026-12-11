@@ -1,5 +1,4 @@
 import type { Lens } from "../../shared/contracts";
-import type { SectorKey } from "../../shared/sectors";
 
 export const NODATA = "nodata";
 export const SEA = "#1d3b5c";
@@ -15,11 +14,7 @@ export const DIVERGING_MID = "#ece4cf";
 const DIVERGING_LOW = ["#1f5f5a", "#3f8780", "#79b0a6", "#b8d6cb", DIVERGING_MID];
 const DIVERGING_HIGH = [DIVERGING_MID, "#f0c899", "#e39a5a", "#cc6d2c", "#a24914"];
 
-export const SECTOR_COLORS: Record<SectorKey, string> = {
-  A: "#6fae5a", B: "#8c6d4f", C: "#d08a3c", D: "#e6c84f", E: "#5ea3b5", F: "#b5734a", G: "#4f8fd6",
-  H: "#7c8ccf", I: "#e07a8a", J: "#a77fd9", K: "#3fb39a", L: "#8fbf9f", M: "#c59ae8", N: "#9aa3ad",
-  O: "#b0a47a", P: "#d9a7c7", Q: "#e5a36b", R: "#f06c9b", S: "#7a8a99",
-};
+export { SECTOR_COLORS } from "../../shared/sectors";
 
 const hex2rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const rgb2hex = (c: number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
@@ -36,7 +31,7 @@ export function ramp(stops: readonly string[], t: number): string {
 
 export function colorFor(lens: Lens, v: number | string | null | undefined): string {
   if (v == null) return NODATA;
-  if (lens.scale === "categorical") return SECTOR_COLORS[v as SectorKey] ?? NODATA;
+  if (lens.scale === "categorical") return lens.categories?.find((c) => c.key === v)?.color ?? NODATA;
   if (typeof v !== "number" || !lens.domain) return NODATA;
   const [lo, hi] = lens.domain;
   if (lens.scale === "diverging") {
@@ -47,3 +42,15 @@ export function colorFor(lens: Lens, v: number | string | null | undefined): str
   }
   return ramp(SEQUENTIAL_RAMP, hi === lo ? 0.5 : (v - lo) / (hi - lo));
 }
+
+const channel = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const luminance = (h: string) => { const [r, g, b] = hex2rgb(h).map(channel); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+
+/** WCAG 2 contrast ratio between two #rrggbb colours. */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+/** Black or white, whichever reads better on `bg`; one of the two always reaches 4.5:1. */
+export const chipText = (bg: string) => (contrastRatio("#000000", bg) >= contrastRatio("#ffffff", bg) ? "#000000" : "#ffffff");

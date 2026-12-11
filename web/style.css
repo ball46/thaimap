@@ -77,6 +77,7 @@ a { color: var(--bronze-hi); }
   background: rgba(11, 20, 32, 0.55);
 }
 .yield svg { width: 20px; height: 20px; flex: none; }
+.yields-caption { align-self: center; flex: none; font-size: 12px; color: var(--ink-dim); white-space: nowrap; padding-right: 2px; }
 .yield-text { white-space: nowrap; }
 .yield-label { font-size: 12px; color: var(--ink-dim); margin-right: 2px; }
 .yield-value { font-weight: 600; font-size: 14px; }
@@ -157,14 +158,11 @@ select.lens-select { max-width: 260px; }
 .legend svg { display: block; width: 100%; height: auto; }
 .legend .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-dim); margin-top: 2px; }
 .legend .caveat { margin: 8px 0 0; font-size: 12px; color: var(--ink-dim); line-height: 1.5; }
-.legend .caveat-toggle {
-  display: none; margin-top: 6px; min-height: 26px; padding: 0 2px; background: none; border: 0;
-  font-size: 12px; color: var(--bronze-hi); cursor: pointer; text-decoration: underline dotted;
-}
+.legend .caveat-toggle { display: none; }
 .legend .single-year { margin: 6px 0 0; font-size: 12px; color: var(--bronze-hi); }
 .legend .swatches { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 12px; }
 .legend .swatches li { display: flex; align-items: center; gap: 5px; }
-.legend .chip { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; color: var(--navy-950); }
+.legend .chip { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; }
 .legend .nodata { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-dim); margin-top: 6px; }
 .legend .nodata i { width: 18px; height: 10px; background: repeating-linear-gradient(135deg, #26303c 0 3px, #5b6672 3px 4px); border: 1px solid #5b6672; }
 
@@ -239,8 +237,10 @@ select.lens-select { max-width: 260px; }
   .capital li:first-child .name { font-size: 17px; }
   .capital-toggle { display: inline-block; position: absolute; top: 6px; right: 6px; }
   .legend { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 10px 12px; }
-  .legend .caveat-toggle { display: inline-block; }
-  .legend:not(.show-caveat) .caveat { display: none; }
+  .legend .caveat-toggle { display: inline-block; position: absolute; top: 6px; right: 6px; }
+  .legend h2 { padding-right: 40px; }
+  .capital.collapsed .eyebrow { display: none; }
+  .legend:not(.show-caveat) :is(.caveat, .hist, .unit) { display: none; }
   .zoom { right: 10px; bottom: auto; top: 50%; transform: translateY(-50%); }
   .panel:not([hidden]) ~ .zoom { display: none; }
   .map-hint { display: none; }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { colorFor, DIVERGING_MID, NODATA, SECTOR_COLORS, SEQUENTIAL_RAMP } from "../../web/src/color";
+import { chipText, colorFor, contrastRatio, DIVERGING_MID, NODATA, SECTOR_COLORS, SEQUENTIAL_RAMP } from "../../web/src/color";
 import type { Lens } from "../../shared/contracts";
 
 const lens = (scale: Lens["scale"], domain: Lens["domain"]): Lens =>
@@ -29,8 +29,17 @@ describe("colorFor", () => {
   });
 
   test("categorical uses the sector colour; unknown is nodata", () => {
-    const l = lens("categorical", null);
+    const l: Lens = { ...lens("categorical", null), categories: [{ key: "J", short: "J", th: "ไอที", color: SECTOR_COLORS.J }] };
     expect(colorFor(l, "J")).toBe(SECTOR_COLORS.J);
     expect(colorFor(l, "Z")).toBe(NODATA);
+  });
+
+  test("contrastRatio follows the WCAG formula", () => {
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
+    expect(contrastRatio("#777777", "#ffffff")).toBeCloseTo(4.48, 1);
+  });
+
+  test("chip text on every sector colour reaches 4.5:1", () => {
+    for (const c of Object.values(SECTOR_COLORS)) expect(contrastRatio(chipText(c), c)).toBeGreaterThanOrEqual(4.5);
   });
 });

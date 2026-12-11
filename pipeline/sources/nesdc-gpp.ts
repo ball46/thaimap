@@ -70,13 +70,21 @@ function readYears(block: Block): { cols: number[]; years: number[]; status: Yea
 
 function readSeriesSet(block: Block, cols: number[], totalLabel: string): SeriesSet {
   const byLabel = new Map<string, unknown[]>();
-  for (const r of block.rows) if (typeof r[0] === "string") byLabel.set(norm(r[0]), r);
+  const twice = new Set<string>();
+  for (const r of block.rows) {
+    if (typeof r[0] !== "string") continue;
+    const k = norm(r[0]);
+    if (byLabel.has(k)) twice.add(k);
+    byLabel.set(k, r);
+  }
   const series = (r: unknown[], scale = 1): Series =>
     cols.map((c) => (typeof r[c] === "number" ? (r[c] as number) * scale : null));
   const need = (label: string, scale = 1, prefix = false) => {
     const key = norm(label);
-    const row = prefix ? [...byLabel].find(([k]) => k.startsWith(key))?.[1] : byLabel.get(key);
-    if (!row) throw layout(`row "${label}" missing in block ${block.label}`);
+    const hits = prefix ? [...byLabel.keys()].filter((k) => k.startsWith(key)) : byLabel.has(key) ? [key] : [];
+    if (!hits.length) throw layout(`row "${label}" missing in block ${block.label}`);
+    if (hits.length > 1 || twice.has(hits[0]!)) throw layout(`row "${label}" appears twice in block ${block.label}`);
+    const row = byLabel.get(hits[0]!)!;
     return series(row, scale);
   };
   const sectors = {} as Record<SectorKey, Series>;
@@ -100,6 +108,7 @@ export function parseGppSheets(sheets: Record<string, unknown[][]>): InterimGpp 
   const [nat] = currentPriceBlocks(wk, NATIONAL_TITLE);
   if (!nat) throw layout("national current-price block missing in WK");
   const { cols, years, status } = readYears(nat);
+  if (years.some((y, i) => i > 0 && y !== years[i - 1]! + 1)) throw layout(`years in WK are not consecutive: ${years.join(", ")}`);
   const national = readSeriesSet(nat, cols, "Gross domestic product");
 
   const provinces: Record<string, SeriesSet> = {};
