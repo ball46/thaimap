@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { join, normalize } from "node:path";
 import "./sources/index";
@@ -7,7 +7,7 @@ import {
   builders, isFresh, markBuilt, orderBuilders, readBuilderState, sources, type BuildCtx,
 } from "./core/registry";
 import {
-  INTERIM_DIR, RAW_DIR, ROOT, SITE_DIR, STATE_DIR, WEB_DATA_DIR, readJson, writeJsonAtomic,
+  INTERIM_DIR, RAW_DIR, ROOT, SITE_DIR, STATE_DIR, WEB_DATA_DIR, newestRelease, readJson, writeJsonAtomic,
 } from "./core/store";
 
 const args = process.argv.slice(2);
@@ -17,14 +17,6 @@ const force = args.includes("--force");
 
 const today = () => new Date().toISOString().slice(0, 10);
 const log = (s: string) => console.log(s);
-
-/** Newest raw release of a source that finished (has a manifest). */
-export function newestRelease(id: string): string | null {
-  const dir = join(RAW_DIR, id);
-  if (!existsSync(dir)) return null;
-  const done = readdirSync(dir).filter((d) => existsSync(join(dir, d, "manifest.json"))).sort();
-  return done.length ? join(dir, done.at(-1)!) : null;
-}
 
 async function fetchAll(): Promise<void> {
   const warnings: string[] = [];
@@ -65,6 +57,9 @@ async function hashInputs(requires: string[]): Promise<string> {
     const p = r.startsWith("src:") ? join(INTERIM_DIR, `${r.slice(4)}.json`) : join(WEB_DATA_DIR, r);
     h.update(r);
     h.update(existsSync(p) ? new Uint8Array(await Bun.file(p).arrayBuffer()) : "missing");
+    // a fresh download of identical bytes still changes the manifest (retrieval date), which the Almanac shows
+    const rel = r.startsWith("src:") ? newestRelease(r.slice(4)) : null;
+    if (rel) h.update(new Uint8Array(await Bun.file(join(rel, "manifest.json")).arrayBuffer()));
   }
   return h.digest("hex");
 }

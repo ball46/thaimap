@@ -92,3 +92,41 @@ export const provincesSchema = z
   });
 export type ProvincesJson = z.infer<typeof provincesSchema>;
 export type ProvinceData = z.infer<typeof provinceDataSchema>;
+
+/** Slice-1 lens ids. Lens ids are open strings so a later topic can add lenses without touching the web code. */
+export const SLICE1_LENS_IDS = ["science_lq", "science_value", "gpp_per_capita", "specialty", "census_workers"] as const;
+export type LensId = string;
+
+export const lensSchema = z.object({
+  id: z.string().regex(/^[a-z0-9_]+$/),
+  th: z.string().min(1),
+  subtitle: z.string().optional(),
+  unit: z.string(),
+  scale: z.enum(["diverging", "sequential", "categorical"]),
+  /** sequential: [p2, p98]; diverging: [1/k, k] around 1; categorical: null */
+  domain: z.tuple([num, num]).nullable(),
+  perYear: z.boolean(),
+  /** For a single-year lens, the Buddhist-era year its data is from. */
+  singleYearBE: z.number().int().optional(),
+  /** Per province: one value per year (perYear) or a single value. */
+  values: z.record(z.string(), z.array(z.union([num, z.string()]).nullable())),
+  caveat: z.string(),
+  sources: z.array(z.string()),
+});
+export type Lens = z.infer<typeof lensSchema>;
+export const lensesSchema = z.object({ default: z.string(), lenses: z.array(lensSchema).min(1) }).superRefine((l, ctx) => {
+  if (!l.lenses.some((x) => x.id === l.default)) ctx.addIssue({ code: "custom", message: `default lens ${l.default} not in lenses` });
+});
+export type LensesJson = z.infer<typeof lensesSchema>;
+
+export const manifestEntrySchema = z.object({
+  url: z.string().url(), file: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/), bytes: z.number().int().nonnegative(),
+  retrievedAt: z.string().datetime(), status: z.number().int(),
+});
+export const sourcesSchema = z.array(
+  z.object({
+    id: z.string(), title: z.string(), publisher: z.string(), homepage: z.string().url(), license: z.string(),
+    description: z.string(), usedFor: z.array(z.string()), caveats: z.array(z.string()), files: z.array(manifestEntrySchema),
+  }),
+).min(1);
+export type SourcesJson = z.infer<typeof sourcesSchema>;

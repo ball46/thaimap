@@ -1,5 +1,6 @@
 import { mkdir, rename, writeFile, readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
 
 export const ROOT = resolve(import.meta.dir, "../..");
 export const DATA_DIR = join(ROOT, "data");
@@ -21,4 +22,12 @@ export async function writeJsonAtomic(path: string, data: unknown): Promise<void
 
 export async function readJson<T>(path: string): Promise<T> {
   return JSON.parse(await readFile(path, "utf8")) as T;
+}
+
+/** Newest raw release of a source that finished (has a manifest), or null. */
+export function newestRelease(id: string): string | null {
+  const dir = join(RAW_DIR, id);
+  if (!existsSync(dir)) return null;
+  const done = readdirSync(dir).filter((d) => existsSync(join(dir, d, "manifest.json"))).sort();
+  return done.length ? join(dir, done.at(-1)!) : null;
 }
